@@ -83,7 +83,8 @@ class GuardNetworkEnsemble:
         import pandas as pd
 
         named = pd.DataFrame(matrix, columns=self.feature_names)
-        classifier_input = named if self.xgb_model.get_booster().feature_names is not None else matrix
+        booster_names = self.xgb_model.get_booster().feature_names if hasattr(self.xgb_model, "get_booster") else None
+        classifier_input = named if booster_names is not None else matrix
         probabilities = np.asarray(self.xgb_model.predict_proba(classifier_input), dtype=np.float64)
         if probabilities.shape != (len(matrix), len(self.label_names)) or not np.isfinite(probabilities).all():
             raise ValueError("Classifier output dimension or finiteness mismatch")
