@@ -10,6 +10,26 @@ from pathlib import Path
 import numpy as np
 
 
+def unwrap_autoencoder_checkpoint(checkpoint: object) -> dict:
+    """Accept Phase 2E raw state dictionaries and common wrapped checkpoint forms."""
+    if not isinstance(checkpoint, dict):
+        raise ValueError("Autoencoder checkpoint must be a state dictionary")
+    for key in ("model_state_dict", "state_dict", "model_state", "model"):
+        if key in checkpoint and isinstance(checkpoint[key], dict):
+            return checkpoint[key]
+    return checkpoint
+
+
+def signed_log_preprocess(features, scaler) -> np.ndarray:
+    """Exact Phase 2E preprocessing: float64 RobustScaler -> signed_log1p -> float32."""
+    data = features if hasattr(scaler, "feature_names_in_") and hasattr(features, "columns") else np.asarray(features, dtype=np.float64)
+    scaled = scaler.transform(data.astype(np.float64))
+    result = (np.sign(scaled) * np.log1p(np.abs(scaled))).astype(np.float32)
+    if not np.isfinite(result).all():
+        raise ValueError("Autoencoder preprocessing produced non-finite values")
+    return result
+
+
 class GuardAutoencoder:
     """Factory for Phase 2E architecture. Import torch lazily."""
 
@@ -60,17 +80,19 @@ class GuardNetworkEnsemble:
             raise ValueError("Expected a 2-D matrix with matching feature count")
         if not np.isfinite(matrix).all():
             raise ValueError("Network inputs must be finite")
-        probabilities = np.asarray(self.xgb_model.predict_proba(matrix), dtype=np.float64)
+        import pandas as pd
+
+        named = pd.DataFrame(matrix, columns=self.feature_names)
+        classifier_input = named if self.xgb_model.get_booster().feature_names is not None else matrix
+        probabilities = np.asarray(self.xgb_model.predict_proba(classifier_input), dtype=np.float64)
         if probabilities.shape != (len(matrix), len(self.label_names)) or not np.isfinite(probabilities).all():
             raise ValueError("Classifier output dimension or finiteness mismatch")
         benign_index = self.label_names.index("BENIGN")
         classes = np.argmax(probabilities, axis=1)
-        if_scores = -np.asarray(self.isolation_model.score_samples(matrix), dtype=np.float64)
+        if_input = named if hasattr(self.isolation_model, "feature_names_in_") else matrix
+        if_scores = -np.asarray(self.isolation_model.score_samples(if_input), dtype=np.float64)
         # IMPORTANT: Phase 2E used RobustScaler then signed_log1p.
-        scaled = self.autoencoder_scaler.transform(matrix.astype(np.float64))
-        scaled = (np.sign(scaled) * np.log1p(np.abs(scaled))).astype(np.float32)
-        if not np.isfinite(scaled).all():
-            raise ValueError("Scaled feature values are non-finite")
+        scaled = signed_log_preprocess(named, self.autoencoder_scaler)
         self.autoencoder.eval()
         with torch.inference_mode():
             tensor = torch.from_numpy(scaled)
@@ -115,18 +137,25 @@ def load_ensemble(project_root: str | Path) -> GuardNetworkEnsemble:
     xgb_model.set_params(device="cpu", n_jobs=2)
     if xgb_model.n_features_in_ != len(feature_names):
         raise ValueError("XGBoost feature count mismatch")
+    if xgb_model.get_booster().feature_names is not None and list(xgb_model.get_booster().feature_names) != feature_names:
+        raise ValueError("XGBoost feature ordering mismatch")
     if_features = joblib.load(root / "models/anomaly_detection/isolation_forest.joblib")
     if if_features.n_features_in_ != len(feature_names):
         raise ValueError("Isolation Forest feature count mismatch")
+    if hasattr(if_features, "feature_names_in_") and list(if_features.feature_names_in_) != feature_names:
+        raise ValueError("Isolation Forest feature ordering mismatch")
     scaler = joblib.load(root / "models/autoencoder/autoencoder_scaler.joblib")
     if scaler.n_features_in_ != len(feature_names):
         raise ValueError("Autoencoder scaler feature count mismatch")
+    if hasattr(scaler, "feature_names_in_") and list(scaler.feature_names_in_) != feature_names:
+        raise ValueError("Autoencoder scaler feature ordering mismatch")
     with (root / "configs/autoencoder_preprocessing.json").open(encoding="utf-8") as fh:
         preprocessing = json.load(fh)
-    if preprocessing.get("transformation") != "signed_log1p" or preprocessing.get("feature_order") != feature_names:
+    if preprocessing.get("scaler") != "RobustScaler" or preprocessing.get("quantile_range") != [25, 75] or preprocessing.get("transformation") != "signed_log1p" or preprocessing.get("feature_order") != feature_names:
         raise ValueError("Autoencoder saved preprocessing does not match expected pipeline")
     model = GuardAutoencoder.build(len(feature_names))
-    model.load_state_dict(torch.load(root / "models/autoencoder/sentinel_autoencoder.pt", map_location="cpu", weights_only=True), strict=True)
+    checkpoint = torch.load(root / "models/autoencoder/sentinel_autoencoder.pt", map_location="cpu", weights_only=True)
+    model.load_state_dict(unwrap_autoencoder_checkpoint(checkpoint), strict=True)
     model.eval()
     with (root / "configs/anomaly_threshold.json").open(encoding="utf-8") as fh:
         isolation_threshold = float(json.load(fh)["threshold"])
