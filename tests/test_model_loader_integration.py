@@ -1,15 +1,17 @@
 """Integration test using GENERATED models only, never the private CICIDS test set."""
 import json
 
-import joblib
 import numpy as np
-import pandas as pd
 import pytest
+
+joblib = pytest.importorskip("joblib")
+pd = pytest.importorskip("pandas")
+pytest.importorskip("sklearn")
+xgb = pytest.importorskip("xgboost")
+torch = pytest.importorskip("torch")
 from sklearn.ensemble import IsolationForest
 from sklearn.preprocessing import LabelEncoder, RobustScaler
-from xgboost import XGBClassifier
-
-torch = pytest.importorskip("torch")
+XGBClassifier = xgb.XGBClassifier
 
 from ml.network_inference import GuardAutoencoder, load_ensemble
 
