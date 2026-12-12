@@ -225,3 +225,42 @@ def test_dataset_audit_detects_leakage_without_reading_real_test():
     assert leaked.pairwise_duplicate_fingerprints["train__validation"] == 1
     summary = binary_detection_summary(["BENIGN", "DDOS"], ["DDOS", "BENIGN"])
     assert summary["false_positives"] == summary["false_negatives"] == 1
+
+
+def test_phase_2e_preprocessing_and_checkpoint_contract():
+    pd = pytest.importorskip("pandas")
+    torch = pytest.importorskip("torch")
+    from sklearn.preprocessing import RobustScaler
+    from ml.network_inference import (
+        GuardAutoencoder, signed_log_preprocess, unwrap_autoencoder_checkpoint,
+    )
+
+    names = ["Flow Duration", "Destination Port"]
+    original = pd.DataFrame([[1., 80.], [4., 443.], [7., 8080.]], columns=names)
+    scaler = RobustScaler(quantile_range=(25, 75)).fit(original)
+    transformed = signed_log_preprocess(original, scaler)
+    expected = scaler.transform(original.astype(np.float64))
+    expected = (np.sign(expected) * np.log1p(np.abs(expected))).astype(np.float32)
+    np.testing.assert_array_equal(transformed, expected)
+    assert transformed.dtype == np.float32
+    model = GuardAutoencoder.build(70)
+    state = model.state_dict()
+    for wrapper in (state, {"model_state_dict": state}, {"state_dict": state},
+                    {"model_state": state}, {"model": state}):
+        restored = GuardAutoencoder.build(70)
+        restored.load_state_dict(unwrap_autoencoder_checkpoint(wrapper), strict=True)
+        with torch.inference_mode():
+            assert restored(torch.zeros((2, 70))).shape == (2, 70)
+    with pytest.raises(ValueError):
+        unwrap_autoencoder_checkpoint(None)
+
+
+def test_phase_2e_preprocessing_rejects_invalid_values():
+    pd = pytest.importorskip("pandas")
+    from sklearn.preprocessing import RobustScaler
+    from ml.network_inference import signed_log_preprocess
+    data = pd.DataFrame({"f": [0.0, 10.0, 20.0]})
+    scaler = RobustScaler().fit(data)
+    bad = pd.DataFrame({"f": [float("inf")]})
+    with pytest.raises(ValueError):
+        signed_log_preprocess(bad, scaler)
