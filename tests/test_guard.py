@@ -264,3 +264,23 @@ def test_phase_2e_preprocessing_rejects_invalid_values():
     bad = pd.DataFrame({"f": [float("inf")]})
     with pytest.raises(ValueError):
         signed_log_preprocess(bad, scaler)
+
+
+
+def test_dashboard_has_accessible_workflow_structure():
+    client = TestClient(app)
+    page = client.get("/").text
+    for marker in (
+        'id="fraud-form"', 'id="intelligence-form"', 'id="incident-form"',
+        'id="api-status"', 'id="health-metric"', 'id="ml-metric"',
+        'id="api-indicator"', 'id="today-label"',
+        'id="fraud-result"', 'id="intel-results"', 'id="incident-result"',
+        'href="/docs"'
+    ):
+        assert marker in page
+    assert "RESEARCH MODE" in page
+    assert "THE GUARD" in page
+    css = client.get("/styles.css")
+    assert css.status_code == 200
+    assert "--surface:#fff" in css.text
+    assert "prefers-reduced-motion" in css.text
