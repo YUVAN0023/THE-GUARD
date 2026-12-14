@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f9fb">
+  <meta name="theme-color" content="#111419">
   <meta name="description" content="THE GUARD security research console">
   <title>THE GUARD · Console</title>
   <link rel="stylesheet" href="/styles.css">
@@ -14,16 +14,16 @@
     <header class="global-header">
       <a class="product" href="#overview" aria-label="THE GUARD overview"><span class="product-mark">G<span class="mark-dot">.</span></span><span>THE GUARD</span></a>
       <span class="header-rule"></span>
-      <span class="workspace-title">Research console</span>
+      <span class="workspace-title">SECURITY / RESEARCH SYSTEM</span>
       <div class="header-actions">
-        <span class="environment-name">Local development</span>
+        <span class="environment-name"><span class="environment-marker"></span> LOCAL INSTANCE</span>
         <span class="connection" id="api-status" role="status">Connecting…</span>
         <a class="account" href="/docs" title="Open API documentation">API docs <span aria-hidden="true">↗</span></a>
       </div>
     </header>
     <div class="main-shell">
       <aside class="side-navigation" aria-label="Main navigation">
-        <p class="nav-label">GENERAL</p>
+        <p class="nav-label">01 / NAVIGATION</p>
         <nav class="navigation">
           <a class="nav-link active" href="#overview" data-view="overview"><span class="nav-number">01</span> Overview</a>
           <a class="nav-link" href="#fraud" data-view="fraud"><span class="nav-number">02</span> Transactions</a>
@@ -31,19 +31,19 @@
           <a class="nav-link" href="#incident" data-view="incident"><span class="nav-number">04</span> Incident reports</a>
         </nav>
         <div class="side-divider"></div>
-        <p class="nav-label">RESOURCES</p>
+        <p class="nav-label">02 / REFERENCE</p>
         <a class="side-resource" href="/docs">API reference <span aria-hidden="true">↗</span></a>
-        <div class="side-bottom"><span class="version-tag">v0.1 / research</span><p>Not for operational use.</p></div>
+        <div class="side-bottom"><div class="side-identifier">TG <span>—</span> 01</div><span class="version-tag">BUILD 0.1.0 / DEV</span><p>Not for operational use.</p></div>
       </aside>
       <main class="work-area">
         <div class="work-width">
           <section class="view" id="overview" data-panel="overview" aria-labelledby="overview-heading">
             <div class="page-header">
-              <div><p class="page-context">WORKSPACE / OVERVIEW</p><h1 id="overview-heading">Overview</h1><p class="intro">A local environment for testing security workflows and model integrations.</p></div>
+              <div><p class="page-context"><span class="context-rule"></span> COMMAND CENTER &nbsp;/&nbsp; 001</p><h1 id="overview-heading">The workspace<span class="heading-stop">.</span></h1><p class="intro">Model research, fraud screening and incident response—one controlled environment.</p></div>
               <span class="header-date" id="today-label">Local environment</span>
             </div>
-            <div class="summary-line"><span class="summary-glyph">!</span><p><strong>Development environment.</strong> Detection models are not serving live traffic. Fraud assessments are illustrative rules, not payment decisions.</p></div>
-            <div class="section-row"><h2>Services</h2><span>Environment status</span></div>
+            <div class="overview-strip"><div class="strip-index">SYSTEM / NOTE 001</div><div class="strip-message"><strong>Research environment.</strong> Detection models are not serving live traffic. Fraud assessments use illustrative rules and do not authorize payment decisions.</div><span class="strip-end">DEVELOPMENT</span></div>
+            <div class="section-row"><h2><span class="section-number">01</span> System status</h2><span>LIVE FROM LOCAL API</span></div>
             <div class="table-wrapper">
               <table class="services-table">
                 <thead><tr><th>Service</th><th>Status</th><th>Details</th></tr></thead>
@@ -56,13 +56,13 @@
                 </tbody>
               </table>
             </div>
-            <div class="section-row activity-heading"><h2>Work areas</h2><span>Select a tool to open</span></div>
+            <div class="section-row activity-heading"><h2><span class="section-number">02</span> Tools &amp; analysis</h2><span>SELECT A WORKFLOW</span></div>
             <div class="work-list">
-              <a href="#fraud" class="work-link"><div><strong>Transaction assessment</strong><p>Inspect a synthetic payment against transparent screening rules.</p></div><span aria-hidden="true">Open ↗</span></a>
+              <a href="#fraud" class="work-link"><div><strong>Transaction assessment</strong><p>Inspect a synthetic payment against transparent screening rules.</p></div><span class="work-action" aria-hidden="true">↗</span></a>
               <a href="#intelligence" class="work-link"><div><strong>Threat intelligence</strong><p>Search and review security and regulatory reference sources.</p></div><span aria-hidden="true">Open ↗</span></a>
               <a href="#incident" class="work-link"><div><strong>Incident reports</strong><p>Prepare a structured incident record for human review.</p></div><span aria-hidden="true">Open ↗</span></a>
             </div>
-            <div class="footer-info">THE GUARD is independent research software. No affiliation with CERT-In, RBI or NPCI.</div>
+            <div class="footer-info"><span>THE GUARD / LAB ENVIRONMENT</span><span>Independent research software. No affiliation with CERT-In, RBI or NPCI.</span></div>
           </section>
           <section class="view" id="fraud" data-panel="fraud" aria-labelledby="fraud-title" hidden>
             <div class="page-header"><div><p class="page-context">WORKSPACE / TRANSACTIONS</p><h1 id="fraud-title">Transaction assessment</h1><p class="intro">Review rule-based indicators for a synthetic payment event.</p></div><span class="small-status">Research baseline</span></div>
