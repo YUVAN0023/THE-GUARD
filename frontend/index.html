@@ -2,98 +2,100 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111419">
-  <meta name="description" content="THE GUARD security research console">
-  <title>THE GUARD · Console</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111310">
+  <meta name="description" content="THE GUARD — a security research system for threat investigation, payment-risk exploration and incident review.">
+  <title>THE GUARD — Security Research</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <div class="application">
-    <header class="global-header">
-      <a class="product" href="#overview" aria-label="THE GUARD overview"><span class="product-mark">G<span class="mark-dot">.</span></span><span>THE GUARD</span></a>
-      <span class="header-rule"></span>
-      <span class="workspace-title">SECURITY / RESEARCH SYSTEM</span>
-      <div class="header-actions">
-        <span class="environment-name"><span class="environment-marker"></span> LOCAL INSTANCE</span>
-        <span class="connection" id="api-status" role="status">Connecting…</span>
-        <a class="account" href="/docs" title="Open API documentation">API docs <span aria-hidden="true">↗</span></a>
-      </div>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="site">
+    <header class="site-header">
+      <a href="#overview" class="wordmark" aria-label="THE GUARD — go to overview"><span class="brand-icon" aria-hidden="true">G<span>/</span></span><span class="brand-name">THE GUARD<span class="brand-asterisk">✳</span></span></a>
+      <nav class="global-nav" aria-label="Main navigation">
+        <a href="#overview" class="nav-link active" data-view="overview">Home</a>
+        <a href="#fraud" class="nav-link" data-view="fraud">Transactions</a>
+        <a href="#intelligence" class="nav-link" data-view="intelligence">Intelligence</a>
+        <a href="#incident" class="nav-link" data-view="incident">Reports</a>
+      </nav>
+      <div class="header-end"><span id="api-status" class="live-status" role="status">Connecting</span><a class="docs-link" href="/docs">API docs <span aria-hidden="true">↗</span></a></div>
     </header>
-    <div class="main-shell">
-      <aside class="side-navigation" aria-label="Main navigation">
-        <p class="nav-label">01 / NAVIGATION</p>
-        <nav class="navigation">
-          <a class="nav-link active" href="#overview" data-view="overview"><span class="nav-number">01</span> Overview</a>
-          <a class="nav-link" href="#fraud" data-view="fraud"><span class="nav-number">02</span> Transactions</a>
-          <a class="nav-link" href="#intelligence" data-view="intelligence"><span class="nav-number">03</span> Intelligence</a>
-          <a class="nav-link" href="#incident" data-view="incident"><span class="nav-number">04</span> Incident reports</a>
-        </nav>
-        <div class="side-divider"></div>
-        <p class="nav-label">02 / REFERENCE</p>
-        <a class="side-resource" href="/docs">API reference <span aria-hidden="true">↗</span></a>
-        <div class="side-bottom"><div class="side-identifier">TG <span>—</span> 01</div><span class="version-tag">BUILD 0.1.0 / DEV</span><p>Not for operational use.</p></div>
-      </aside>
-      <main class="work-area">
-        <div class="work-width">
-          <section class="view" id="overview" data-panel="overview" aria-labelledby="overview-heading">
-            <div class="page-header">
-              <div><p class="page-context"><span class="context-rule"></span> COMMAND CENTER &nbsp;/&nbsp; 001</p><h1 id="overview-heading">The workspace<span class="heading-stop">.</span></h1><p class="intro">Model research, fraud screening and incident response—one controlled environment.</p></div>
-              <span class="header-date" id="today-label">Local environment</span>
+
+    <main id="main">
+      <section class="view" id="overview" data-panel="overview" aria-labelledby="overview-heading">
+        <div class="hero">
+          <div class="hero-inner">
+            <div class="hero-copy">
+              <p class="eyeline"><span class="eyeline-mark"></span> SECURITY RESEARCH SYSTEM <span class="eyeline-index">/ 001</span></p>
+              <h1 id="overview-heading"><span>STAY</span><span>ONE STEP</span><span class="headline-flip">AHEAD<span class="hero-period">.</span></span></h1>
+              <p class="hero-description">A sharper way to investigate signals, assess transaction risks and prepare incident evidence. Built for analysts, not dashboards.</p>
+              <div class="hero-actions">
+                <a class="action-primary" href="#fraud"><span>Open workspace</span><span class="action-arrow" aria-hidden="true">↗</span></a>
+                <a class="action-text" href="#intelligence">Explore intelligence <span aria-hidden="true">↗</span></a>
+              </div>
             </div>
-            <div class="overview-strip"><div class="strip-index">SYSTEM / NOTE 001</div><div class="strip-message"><strong>Research environment.</strong> Detection models are not serving live traffic. Fraud assessments use illustrative rules and do not authorize payment decisions.</div><span class="strip-end">DEVELOPMENT</span></div>
-            <div class="section-row"><h2><span class="section-number">01</span> System status</h2><span>LIVE FROM LOCAL API</span></div>
-            <div class="table-wrapper">
-              <table class="services-table">
-                <thead><tr><th>Service</th><th>Status</th><th>Details</th></tr></thead>
-                <tbody>
-                  <tr><td><span class="service-name">Application API</span></td><td><span class="state"><span id="api-indicator" class="indicator"></span><span id="health-metric">Checking</span></span></td><td>FastAPI development server</td></tr>
-                  <tr><td><span class="service-name">Network detection</span></td><td><span class="state unavailable" id="ml-metric">Not deployed</span></td><td>Awaiting final model validation</td></tr>
-                  <tr><td><span class="service-name">Transaction screening</span></td><td><span class="state limited"><span class="indicator amber"></span>Rules only</span></td><td>Explainable screening prototype</td></tr>
-                  <tr><td><span class="service-name">Threat intelligence</span></td><td><span class="state"><span class="indicator ready"></span>Available</span></td><td>Curated official-source references</td></tr>
-                  <tr><td><span class="service-name">Incident reports</span></td><td><span class="state"><span class="indicator ready"></span>Available</span></td><td>Local drafts; human review required</td></tr>
-                </tbody>
-              </table>
+            <div class="hero-visual" aria-hidden="true">
+              <div class="visual-disc">
+                <div class="disc-outer"></div><div class="disc-middle"></div><div class="disc-inner"></div>
+                <div class="radar-axis radar-axis-x"></div><div class="radar-axis radar-axis-y"></div>
+                <div class="radar-orbit"><span class="orbit-node"></span></div>
+                <div class="central-emblem"><span>G</span><i></i></div>
+              </div>
+              <div class="visual-caption visual-caption-top"><span>ANALYSIS /</span> RESEARCH MODE</div>
+              <div class="visual-caption visual-caption-bottom">SIGNAL. CONTEXT. RESPONSE.</div>
+              <span class="visual-corner corner-tr"></span><span class="visual-corner corner-bl"></span>
             </div>
-            <div class="section-row activity-heading"><h2><span class="section-number">02</span> Tools &amp; analysis</h2><span>SELECT A WORKFLOW</span></div>
-            <div class="work-list">
-              <a href="#fraud" class="work-link"><div><strong>Transaction assessment</strong><p>Inspect a synthetic payment against transparent screening rules.</p></div><span class="work-action" aria-hidden="true">↗</span></a>
-              <a href="#intelligence" class="work-link"><div><strong>Threat intelligence</strong><p>Search and review security and regulatory reference sources.</p></div><span aria-hidden="true">Open ↗</span></a>
-              <a href="#incident" class="work-link"><div><strong>Incident reports</strong><p>Prepare a structured incident record for human review.</p></div><span aria-hidden="true">Open ↗</span></a>
-            </div>
-            <div class="footer-info"><span>THE GUARD / LAB ENVIRONMENT</span><span>Independent research software. No affiliation with CERT-In, RBI or NPCI.</span></div>
-          </section>
-          <section class="view" id="fraud" data-panel="fraud" aria-labelledby="fraud-title" hidden>
-            <div class="page-header"><div><p class="page-context">WORKSPACE / TRANSACTIONS</p><h1 id="fraud-title">Transaction assessment</h1><p class="intro">Review rule-based indicators for a synthetic payment event.</p></div><span class="small-status">Research baseline</span></div>
-            <div class="content-column">
-              <div class="inline-notice">This is a demonstration. It does not estimate fraud probability or block transactions. Use fictional references only.</div>
-              <form id="fraud-form" class="tool-form">
-                <div class="form-section-title">Transaction details</div>
-                <div class="field-grid">
-                  <label>Amount (INR)<input name="amount_inr" type="number" step="0.01" min="0.01" max="10000000" value="65000" required></label>
-                  <label>Transactions in last 10 minutes<input name="transactions_last_10m" type="number" min="0" value="6" required></label>
-                  <label>Payer reference<input name="payer_id" maxlength="128" value="demo-payer" required></label>
-                  <label>Payee reference<input name="payee_id" maxlength="128" value="demo-payee" required></label>
-                  <label>Account age (days)<input name="account_age_days" type="number" min="0" value="30" required></label>
-                </div>
-                <fieldset class="signals"><legend>Additional indicators</legend><label><input type="checkbox" name="is_new_payee" checked> First-time payee</label><label><input type="checkbox" name="is_new_device"> Unrecognized device</label><label><input type="checkbox" name="device_location_changed"> Changed device location</label></fieldset>
-                <div class="form-bottom"><button type="submit" class="primary-button">Assess transaction</button><span>Runs locally against the API</span></div>
-              </form>
-              <div class="results-heading">Assessment result</div><div id="fraud-result" class="tool-output" role="status" aria-live="polite">No assessment has been run.</div>
-            </div>
-          </section>
-          <section class="view" id="intelligence" data-panel="intelligence" aria-labelledby="intel-title" hidden>
-            <div class="page-header"><div><p class="page-context">WORKSPACE / INTELLIGENCE</p><h1 id="intel-title">Threat intelligence</h1><p class="intro">Look up curated official references and supporting documentation.</p></div><span class="small-status">Reference catalog</span></div>
-            <div class="content-column"><form id="intelligence-form" class="search-form"><label for="intel-query">Search references</label><div class="search-controls"><input id="intel-query" name="query" minlength="1" maxlength="500" placeholder="e.g. RBI digital payment controls" required><button type="submit" class="primary-button">Search</button></div></form><div class="results-heading">Results</div><div id="intel-results" class="tool-output" aria-live="polite">Search the catalog to display matching reference documents.</div><p class="source-note">Always check the current publisher document for applicable requirements and amendments.</p></div>
-          </section>
-          <section class="view" id="incident" data-panel="incident" aria-labelledby="incident-title" hidden>
-            <div class="page-header"><div><p class="page-context">WORKSPACE / REPORTS</p><h1 id="incident-title">Incident reports</h1><p class="intro">Create an internal record to review before taking further action.</p></div><span class="small-status">Draft only</span></div>
-            <div class="content-column"><div class="inline-notice">Reports are generated locally for review. This tool does not notify CERT-In or any authority.</div><form id="incident-form" class="tool-form"><div class="form-section-title">Incident information</div><label>Title<input name="title" maxlength="200" value="Suspicious login activity" required></label><label>Summary<textarea name="summary" rows="5" maxlength="5000" required>Multiple authentication alerts observed during analysis.</textarea></label><div class="form-bottom"><button class="primary-button" type="submit">Create draft</button></div></form><div class="results-heading">Draft output</div><div id="incident-result" class="tool-output" role="status" aria-live="polite">No report has been generated.</div></div>
-          </section>
+          </div>
+          <div class="hero-bottom"><span><i></i> THE GUARD / LOCAL INSTANCE</span><span id="today-label">RESEARCH BUILD</span><a href="#tool-index">SCROLL TO TOOLS <span aria-hidden="true">↓</span></a></div>
         </div>
-      </main>
-    </div>
+
+        <div class="tool-index" id="tool-index">
+          <div class="section-top"><p class="section-eyebrow">01 / WHAT YOU CAN DO</p><h2>Choose your <em>next move.</em></h2><p>Three tools. No hunting through menus.</p></div>
+          <div class="entry-grid">
+            <a class="entry entry-first" href="#fraud"><span class="entry-top"><span>01 / ASSESS</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">↘</span><h3>Transaction<br>analysis</h3><p>Investigate synthetic UPI activity with transparent screening rules.</p></div><span class="entry-footer">OPEN ASSESSMENT <span aria-hidden="true">→</span></span></a>
+            <a class="entry entry-second" href="#intelligence"><span class="entry-top"><span>02 / RESEARCH</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">◎</span><h3>Threat<br>intelligence</h3><p>Find relevant CERT-In, RBI and MITRE source references.</p></div><span class="entry-footer">SEARCH SOURCES <span aria-hidden="true">→</span></span></a>
+            <a class="entry entry-third" href="#incident"><span class="entry-top"><span>03 / DOCUMENT</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">≡</span><h3>Incident<br>reports</h3><p>Turn investigation notes into structured drafts for human review.</p></div><span class="entry-footer">START REPORT <span aria-hidden="true">→</span></span></a>
+          </div>
+        </div>
+
+        <section class="readiness" aria-labelledby="readiness-heading">
+          <div class="readiness-top"><div><span class="section-eyebrow">02 / PLATFORM</span><h2 id="readiness-heading">System readiness<span class="green-dot" id="api-indicator"></span></h2></div><span class="readiness-aside">CURRENT ENVIRONMENT / NO LIVE MONITORING</span></div>
+          <div class="readiness-grid">
+            <div class="readiness-item"><span>API SERVICE</span><strong id="health-metric">Checking</strong><small>Local development server</small></div>
+            <div class="readiness-item"><span>NETWORK DETECTION</span><strong id="ml-metric">Not deployed</strong><small>Model validation in progress</small></div>
+            <div class="readiness-item"><span>TRANSACTION ENGINE</span><strong>Rules baseline</strong><small>Not a trained fraud classifier</small></div>
+            <div class="readiness-item"><span>KNOWLEDGE</span><strong>Reference search</strong><small>Official-source summaries</small></div>
+          </div>
+          <p class="research-notice"><span aria-hidden="true">ⓘ</span> Research prototype. No live network traffic is monitored; risk scores are not payment authorization decisions.</p>
+        </section>
+      </section>
+
+      <section class="view workspace-view" id="fraud" data-panel="fraud" aria-labelledby="fraud-title" hidden>
+        <div class="workspace-header"><div class="workspace-heading"><a href="#overview" class="back-link">← BACK TO HOME</a><p class="eyeline"><span class="eyeline-mark"></span> WORKSPACE / 01</p><h1 id="fraud-title">TRANSACTION<br><span>ASSESSMENT.</span></h1><p>Evaluate a fictional payment against transparent, explainable risk signals.</p></div><div class="workspace-side-art" aria-hidden="true"><span>01</span><div class="art-line"></div><strong>CHECK THE<br>SIGNAL</strong></div></div>
+        <div class="workspace-body"><div class="form-pane"><div class="pane-top"><span>INPUT / PAYMENT SIGNALS</span><span>DEMO DATA ONLY</span></div><p class="form-intro">This module is a rules baseline, not a calibrated fraud detector. Use synthetic references only.</p>
+          <form id="fraud-form" class="guard-form"><div class="field-grid">
+            <label>Amount in INR<input name="amount_inr" type="number" min="0.01" max="10000000" step="0.01" value="65000" required></label>
+            <label>Transactions in last 10 minutes<input name="transactions_last_10m" type="number" min="0" value="6" required></label>
+            <label>Payer reference<input name="payer_id" maxlength="128" value="demo-payer" required></label>
+            <label>Payee reference<input name="payee_id" maxlength="128" value="demo-payee" required></label>
+            <label>Account age (days)<input name="account_age_days" type="number" min="0" value="30" required></label>
+          </div><fieldset class="signal-fieldset"><legend>ADDITIONAL INDICATORS</legend><label><input type="checkbox" name="is_new_payee" checked> First-time payee</label><label><input type="checkbox" name="is_new_device"> Unrecognized device</label><label><input type="checkbox" name="device_location_changed"> Device location changed</label></fieldset><button class="action-primary form-submit" type="submit"><span>Run assessment</span><span aria-hidden="true">↗</span></button></form>
+        </div><aside class="result-pane"><div class="pane-top"><span>OUTPUT / ASSESSMENT</span><span>EXPLAINABLE</span></div><div id="fraud-result" class="tool-result" role="status" aria-live="polite"><span class="empty-glyph">↗</span><p>Complete the form and run an assessment to see rule triggers and a review recommendation.</p></div></aside></div>
+      </section>
+
+      <section class="view workspace-view" id="intelligence" data-panel="intelligence" aria-labelledby="intel-title" hidden>
+        <div class="workspace-header"><div class="workspace-heading"><a href="#overview" class="back-link">← BACK TO HOME</a><p class="eyeline"><span class="eyeline-mark"></span> WORKSPACE / 02</p><h1 id="intel-title">THREAT<br><span>INTELLIGENCE.</span></h1><p>Search a curated catalog of official security and regulatory references.</p></div><div class="workspace-side-art intel-art" aria-hidden="true"><span>02</span><div class="art-line"></div><strong>FIND THE<br>CONTEXT</strong></div></div>
+        <div class="workspace-body"><div class="form-pane"><div class="pane-top"><span>INPUT / SOURCE QUERY</span><span>CERT-IN · RBI · MITRE</span></div><form id="intelligence-form" class="guard-form"><label for="intel-query">What are you investigating?</label><div class="search-input-row"><input id="intel-query" name="query" minlength="1" maxlength="500" required placeholder="e.g. incident reporting, payment security"><button class="action-primary" type="submit">Search ↗</button></div></form><p class="form-intro">This searches stored reference summaries, not live threat feeds. Always verify current requirements in the original source.</p></div><aside class="result-pane"><div class="pane-top"><span>OUTPUT / SOURCES</span><span>LINKS PROVIDED</span></div><div id="intel-results" class="tool-result" aria-live="polite"><span class="empty-glyph">◎</span><p>Enter a topic to discover relevant reference documents.</p></div></aside></div>
+      </section>
+
+      <section class="view workspace-view" id="incident" data-panel="incident" aria-labelledby="incident-title" hidden>
+        <div class="workspace-header"><div class="workspace-heading"><a href="#overview" class="back-link">← BACK TO HOME</a><p class="eyeline"><span class="eyeline-mark"></span> WORKSPACE / 03</p><h1 id="incident-title">INCIDENT<br><span>REPORTING.</span></h1><p>Prepare a structured internal incident record ready for a human reviewer.</p></div><div class="workspace-side-art incident-art" aria-hidden="true"><span>03</span><div class="art-line"></div><strong>DOCUMENT<br>THE FACTS</strong></div></div>
+        <div class="workspace-body"><div class="form-pane"><div class="pane-top"><span>INPUT / INCIDENT DETAILS</span><span>NOT SUBMITTED</span></div><form id="incident-form" class="guard-form"><label>Incident title<input name="title" maxlength="200" value="Suspicious login activity" required></label><label>Summary<textarea name="summary" rows="5" maxlength="5000" required>Multiple authentication alerts observed during analysis.</textarea></label><button class="action-primary form-submit" type="submit"><span>Create draft</span><span aria-hidden="true">↗</span></button></form><p class="form-intro">Drafts are not sent to CERT-In or any other authority. Review evidence and reportability separately.</p></div><aside class="result-pane"><div class="pane-top"><span>OUTPUT / DRAFT</span><span>HUMAN REVIEW REQUIRED</span></div><div id="incident-result" class="tool-result" role="status" aria-live="polite"><span class="empty-glyph">≡</span><p>Complete the details to generate an incident report draft.</p></div></aside></div>
+      </section>
+    </main>
+    <footer class="footer"><span>THE GUARD<span class="lime">✳</span></span><p>Independent research software. Not certified by CERT-In, RBI or NPCI.</p><a href="/docs">API REFERENCE ↗</a></footer>
   </div>
 </body>
 </html>
