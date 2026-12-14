@@ -275,12 +275,17 @@ def test_dashboard_has_accessible_workflow_structure():
         'id="api-status"', 'id="health-metric"', 'id="ml-metric"',
         'id="api-indicator"', 'id="today-label"',
         'id="fraud-result"', 'id="intel-results"', 'id="incident-result"',
-        'href="/docs"'
+        'href="/docs"', 'data-panel="overview"', 'data-panel="fraud"',
+        'data-panel="intelligence"', 'data-panel="incident"',
     ):
         assert marker in page
-    assert "RESEARCH MODE" in page
     assert "THE GUARD" in page
     css = client.get("/styles.css")
     assert css.status_code == 200
-    assert "--surface:#fff" in css.text
+    assert ".services-table" in css.text
     assert "prefers-reduced-motion" in css.text
+    js = client.get("/app.js")
+    assert js.status_code == 200
+    assert "hashchange" in js.text
+    assert "showView" in js.text
+
