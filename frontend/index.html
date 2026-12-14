@@ -3,130 +3,97 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f7f9">
-  <meta name="description" content="THE GUARD — security operations research workspace">
-  <title>Overview · THE GUARD</title>
+  <meta name="theme-color" content="#f8f9fb">
+  <meta name="description" content="THE GUARD security research console">
+  <title>THE GUARD · Console</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Primary navigation">
-      <div class="sidebar-brand">
-        <span class="brand-symbol" aria-hidden="true">G</span>
-        <div><strong>THE GUARD</strong><small>Security workspace</small></div>
+  <div class="application">
+    <header class="global-header">
+      <a class="product" href="#overview" aria-label="THE GUARD overview"><span class="product-mark">G<span class="mark-dot">.</span></span><span>THE GUARD</span></a>
+      <span class="header-rule"></span>
+      <span class="workspace-title">Research console</span>
+      <div class="header-actions">
+        <span class="environment-name">Local development</span>
+        <span class="connection" id="api-status" role="status">Connecting…</span>
+        <a class="account" href="/docs" title="Open API documentation">API docs <span aria-hidden="true">↗</span></a>
       </div>
-      <div class="workspace-name"><span class="workspace-avatar">R</span><span><strong>Research environment</strong><small>Local workspace</small></span><span class="chevron">⌄</span></div>
-      <nav aria-label="Modules">
-        <span class="nav-heading">WORKSPACE</span>
-        <a href="#overview" class="nav-link selected"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a>
-        <a href="#fraud" class="nav-link"><span class="nav-icon" aria-hidden="true">▤</span>Fraud assessment</a>
-        <a href="#intelligence" class="nav-link"><span class="nav-icon" aria-hidden="true">⌕</span>Threat intelligence</a>
-        <a href="#incident" class="nav-link"><span class="nav-icon" aria-hidden="true">≡</span>Incident reports</a>
-        <span class="nav-heading secondary-heading">SYSTEM</span>
-        <a href="/docs" class="nav-link"><span class="nav-icon" aria-hidden="true">⌘</span>API reference <span class="external-mark">↗</span></a>
-      </nav>
-      <div class="sidebar-footer">
-        <span class="environment-indicator"><span class="indicator neutral"></span> Development environment</span>
-        <small>THE GUARD · v0.1.0</small>
-      </div>
-    </aside>
-
-    <main class="main-area">
-      <header class="topbar">
-        <div class="breadcrumbs">Workspace <span>/</span> <strong>Overview</strong></div>
-        <div class="topbar-right"><span class="environment-label">RESEARCH MODE</span><span id="api-status" class="api-connection" role="status">Checking service…</span></div>
-      </header>
-
-      <div class="page" id="overview">
-        <div class="page-heading">
-          <div><div class="section-kicker">WORKSPACE OVERVIEW</div><h1>Security operations</h1><p>Review system readiness and run controlled security research workflows.</p></div>
-          <span class="date-label" id="today-label">Local environment</span>
-        </div>
-
-        <div class="notice" role="note">
-          <span class="notice-icon" aria-hidden="true">i</span>
-          <div><strong>Research environment</strong><p>This workspace uses demonstration data and non-production models. It does not monitor live network traffic or authorize payment decisions.</p></div>
-        </div>
-
-        <section class="health-section" aria-labelledby="system-heading">
-          <div class="section-header"><h2 id="system-heading">System readiness</h2><span class="section-helper">Connected services and capabilities</span></div>
-          <div class="status-grid">
-            <article class="status-card">
-              <div class="card-label">API SERVICE <span class="status-dot" id="api-indicator"></span></div>
-              <strong id="health-metric">Checking…</strong>
-              <p>Local FastAPI application</p>
-            </article>
-            <article class="status-card">
-              <div class="card-label">NETWORK DETECTION <span class="status-dot muted"></span></div>
-              <strong id="ml-metric">Not deployed</strong>
-              <p>Model integration pending validation</p>
-            </article>
-            <article class="status-card">
-              <div class="card-label">FRAUD ASSESSMENT <span class="status-dot amber"></span></div>
-              <strong>Rules baseline</strong>
-              <p>Explainable heuristic scoring</p>
-            </article>
-            <article class="status-card">
-              <div class="card-label">INTELLIGENCE <span class="status-dot green"></span></div>
-              <strong>Reference search</strong>
-              <p>Curated official-source catalog</p>
-            </article>
-          </div>
-        </section>
-
-        <div class="section-header workflow-heading"><h2>Workflows</h2><span class="section-helper">Tools currently available in this environment</span></div>
-        <div class="tool-layout">
-          <section class="tool-panel main-tool" id="fraud" aria-labelledby="fraud-title">
-            <div class="panel-heading">
-              <div><span class="panel-eyebrow">PAYMENT RISK</span><h3 id="fraud-title">Transaction assessment</h3></div>
-              <span class="pill pill-amber">Rules-based</span>
+    </header>
+    <div class="main-shell">
+      <aside class="side-navigation" aria-label="Main navigation">
+        <p class="nav-label">GENERAL</p>
+        <nav class="navigation">
+          <a class="nav-link active" href="#overview" data-view="overview"><span class="nav-number">01</span> Overview</a>
+          <a class="nav-link" href="#fraud" data-view="fraud"><span class="nav-number">02</span> Transactions</a>
+          <a class="nav-link" href="#intelligence" data-view="intelligence"><span class="nav-number">03</span> Intelligence</a>
+          <a class="nav-link" href="#incident" data-view="incident"><span class="nav-number">04</span> Incident reports</a>
+        </nav>
+        <div class="side-divider"></div>
+        <p class="nav-label">RESOURCES</p>
+        <a class="side-resource" href="/docs">API reference <span aria-hidden="true">↗</span></a>
+        <div class="side-bottom"><span class="version-tag">v0.1 / research</span><p>Not for operational use.</p></div>
+      </aside>
+      <main class="work-area">
+        <div class="work-width">
+          <section class="view" id="overview" data-panel="overview" aria-labelledby="overview-heading">
+            <div class="page-header">
+              <div><p class="page-context">WORKSPACE / OVERVIEW</p><h1 id="overview-heading">Overview</h1><p class="intro">A local environment for testing security workflows and model integrations.</p></div>
+              <span class="header-date" id="today-label">Local environment</span>
             </div>
-            <p class="panel-description">Test a synthetic UPI transaction against documented screening rules. Scores indicate rule matches, not a calibrated fraud probability.</p>
-            <form id="fraud-form" class="fraud-form">
-              <div class="form-columns">
-                <label>Transaction amount <span class="label-hint">INR</span><input name="amount_inr" type="number" step="0.01" min="0.01" max="10000000" value="65000" required></label>
-                <label>Transactions in last 10 min<input name="transactions_last_10m" type="number" min="0" value="6" required></label>
-                <label>Payer reference<input name="payer_id" maxlength="128" value="demo-payer" required></label>
-                <label>Payee reference<input name="payee_id" maxlength="128" value="demo-payee" required></label>
-                <label>Account age <span class="label-hint">Days</span><input name="account_age_days" type="number" min="0" value="30" required></label>
-              </div>
-              <fieldset class="signal-options">
-                <legend>Additional signals</legend>
-                <div class="check-grid">
-                  <label><input type="checkbox" name="is_new_payee" checked> First-time payee</label>
-                  <label><input type="checkbox" name="is_new_device"> Unrecognized device</label>
-                  <label><input type="checkbox" name="device_location_changed"> Device location change</label>
-                </div>
-              </fieldset>
-              <div class="form-actions"><span>Example references only — do not enter real customer information.</span><button type="submit" class="button-primary">Run assessment</button></div>
-            </form>
-            <div id="fraud-result" class="output" role="status" aria-live="polite">Results will appear here after an assessment.</div>
+            <div class="summary-line"><span class="summary-glyph">!</span><p><strong>Development environment.</strong> Detection models are not serving live traffic. Fraud assessments are illustrative rules, not payment decisions.</p></div>
+            <div class="section-row"><h2>Services</h2><span>Environment status</span></div>
+            <div class="table-wrapper">
+              <table class="services-table">
+                <thead><tr><th>Service</th><th>Status</th><th>Details</th></tr></thead>
+                <tbody>
+                  <tr><td><span class="service-name">Application API</span></td><td><span class="state"><span id="api-indicator" class="indicator"></span><span id="health-metric">Checking</span></span></td><td>FastAPI development server</td></tr>
+                  <tr><td><span class="service-name">Network detection</span></td><td><span class="state unavailable" id="ml-metric">Not deployed</span></td><td>Awaiting final model validation</td></tr>
+                  <tr><td><span class="service-name">Transaction screening</span></td><td><span class="state limited"><span class="indicator amber"></span>Rules only</span></td><td>Explainable screening prototype</td></tr>
+                  <tr><td><span class="service-name">Threat intelligence</span></td><td><span class="state"><span class="indicator ready"></span>Available</span></td><td>Curated official-source references</td></tr>
+                  <tr><td><span class="service-name">Incident reports</span></td><td><span class="state"><span class="indicator ready"></span>Available</span></td><td>Local drafts; human review required</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="section-row activity-heading"><h2>Work areas</h2><span>Select a tool to open</span></div>
+            <div class="work-list">
+              <a href="#fraud" class="work-link"><div><strong>Transaction assessment</strong><p>Inspect a synthetic payment against transparent screening rules.</p></div><span aria-hidden="true">Open ↗</span></a>
+              <a href="#intelligence" class="work-link"><div><strong>Threat intelligence</strong><p>Search and review security and regulatory reference sources.</p></div><span aria-hidden="true">Open ↗</span></a>
+              <a href="#incident" class="work-link"><div><strong>Incident reports</strong><p>Prepare a structured incident record for human review.</p></div><span aria-hidden="true">Open ↗</span></a>
+            </div>
+            <div class="footer-info">THE GUARD is independent research software. No affiliation with CERT-In, RBI or NPCI.</div>
           </section>
-
-          <div class="secondary-tools">
-            <section class="tool-panel" id="intelligence" aria-labelledby="intel-title">
-              <div class="panel-heading"><div><span class="panel-eyebrow">RESEARCH</span><h3 id="intel-title">Threat intelligence</h3></div><span class="pill pill-neutral">Source-backed</span></div>
-              <p class="panel-description">Search references from CERT-In, RBI and MITRE. Confirm any obligations in the official documents.</p>
-              <form id="intelligence-form" class="search-form"><label class="sr-only" for="intel-query">Search intelligence sources</label><input id="intel-query" name="query" minlength="1" maxlength="500" required placeholder="Search official sources…"><button class="button-secondary" type="submit">Search</button></form>
-              <div id="intel-results" class="output compact-output" aria-live="polite">Try “RBI digital payments” or “incident reporting”.</div>
-            </section>
-            <section class="tool-panel" id="incident" aria-labelledby="incident-title">
-              <div class="panel-heading"><div><span class="panel-eyebrow">RESPONSE</span><h3 id="incident-title">Incident report draft</h3></div><span class="pill pill-neutral">Human review</span></div>
-              <p class="panel-description">Prepare a structured internal incident draft. Nothing is submitted to a regulator.</p>
-              <form id="incident-form" class="incident-form">
-                <label>Incident title<input name="title" value="Suspicious login activity" maxlength="200" required></label>
-                <label>Summary<textarea name="summary" rows="3" maxlength="5000" required>Multiple authentication alerts observed during analysis.</textarea></label>
-                <button class="button-secondary" type="submit">Generate draft</button>
+          <section class="view" id="fraud" data-panel="fraud" aria-labelledby="fraud-title" hidden>
+            <div class="page-header"><div><p class="page-context">WORKSPACE / TRANSACTIONS</p><h1 id="fraud-title">Transaction assessment</h1><p class="intro">Review rule-based indicators for a synthetic payment event.</p></div><span class="small-status">Research baseline</span></div>
+            <div class="content-column">
+              <div class="inline-notice">This is a demonstration. It does not estimate fraud probability or block transactions. Use fictional references only.</div>
+              <form id="fraud-form" class="tool-form">
+                <div class="form-section-title">Transaction details</div>
+                <div class="field-grid">
+                  <label>Amount (INR)<input name="amount_inr" type="number" step="0.01" min="0.01" max="10000000" value="65000" required></label>
+                  <label>Transactions in last 10 minutes<input name="transactions_last_10m" type="number" min="0" value="6" required></label>
+                  <label>Payer reference<input name="payer_id" maxlength="128" value="demo-payer" required></label>
+                  <label>Payee reference<input name="payee_id" maxlength="128" value="demo-payee" required></label>
+                  <label>Account age (days)<input name="account_age_days" type="number" min="0" value="30" required></label>
+                </div>
+                <fieldset class="signals"><legend>Additional indicators</legend><label><input type="checkbox" name="is_new_payee" checked> First-time payee</label><label><input type="checkbox" name="is_new_device"> Unrecognized device</label><label><input type="checkbox" name="device_location_changed"> Changed device location</label></fieldset>
+                <div class="form-bottom"><button type="submit" class="primary-button">Assess transaction</button><span>Runs locally against the API</span></div>
               </form>
-              <div id="incident-result" class="output compact-output" role="status" aria-live="polite">No report generated.</div>
-            </section>
-          </div>
+              <div class="results-heading">Assessment result</div><div id="fraud-result" class="tool-output" role="status" aria-live="polite">No assessment has been run.</div>
+            </div>
+          </section>
+          <section class="view" id="intelligence" data-panel="intelligence" aria-labelledby="intel-title" hidden>
+            <div class="page-header"><div><p class="page-context">WORKSPACE / INTELLIGENCE</p><h1 id="intel-title">Threat intelligence</h1><p class="intro">Look up curated official references and supporting documentation.</p></div><span class="small-status">Reference catalog</span></div>
+            <div class="content-column"><form id="intelligence-form" class="search-form"><label for="intel-query">Search references</label><div class="search-controls"><input id="intel-query" name="query" minlength="1" maxlength="500" placeholder="e.g. RBI digital payment controls" required><button type="submit" class="primary-button">Search</button></div></form><div class="results-heading">Results</div><div id="intel-results" class="tool-output" aria-live="polite">Search the catalog to display matching reference documents.</div><p class="source-note">Always check the current publisher document for applicable requirements and amendments.</p></div>
+          </section>
+          <section class="view" id="incident" data-panel="incident" aria-labelledby="incident-title" hidden>
+            <div class="page-header"><div><p class="page-context">WORKSPACE / REPORTS</p><h1 id="incident-title">Incident reports</h1><p class="intro">Create an internal record to review before taking further action.</p></div><span class="small-status">Draft only</span></div>
+            <div class="content-column"><div class="inline-notice">Reports are generated locally for review. This tool does not notify CERT-In or any authority.</div><form id="incident-form" class="tool-form"><div class="form-section-title">Incident information</div><label>Title<input name="title" maxlength="200" value="Suspicious login activity" required></label><label>Summary<textarea name="summary" rows="5" maxlength="5000" required>Multiple authentication alerts observed during analysis.</textarea></label><div class="form-bottom"><button class="primary-button" type="submit">Create draft</button></div></form><div class="results-heading">Draft output</div><div id="incident-result" class="tool-output" role="status" aria-live="polite">No report has been generated.</div></div>
+          </section>
         </div>
-
-        <footer>THE GUARD is an independent research project. Not affiliated with or certified by CERT-In, RBI or NPCI. <a href="/docs">API documentation ↗</a></footer>
-      </div>
-    </main>
+      </main>
+    </div>
   </div>
 </body>
 </html>
