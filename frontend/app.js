@@ -1,11 +1,160 @@
 'use strict';
-const el=id=>document.getElementById(id);
-const create=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text||'';if(cls)n.className=cls;return n;};
-async function post(path,data){const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});let body;try{body=await response.json();}catch{throw new Error('Unexpected API response');}if(!response.ok)throw new Error(body.detail?.[0]?.msg||'Request failed');return body;}
-function clear(node){node.replaceChildren();}
-async function checkHealth(){try{const [health,readiness]=await Promise.all([fetch('/health').then(r=>r.json()),fetch('/readiness').then(r=>r.json())]);el('health-metric').textContent=health.status==='ok'?'Online':'Unavailable';el('ml-metric').textContent=readiness.network_ml==='not_integrated'?'Not deployed':'Check readiness';el('api-status').textContent='Service connected';el('api-status').className='api-connection ok';el('api-indicator').style.background='#25865c';}catch{el('health-metric').textContent='Offline';el('api-status').textContent='Service unavailable';el('api-status').className='api-connection error';el('api-indicator').style.background='#cb6d61';}}
-el('fraud-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;const d=new FormData(form);const result=el('fraud-result');result.textContent='Assessing synthetic transaction…';const payload={amount_inr:Number(d.get('amount_inr')),payer_id:String(d.get('payer_id')),payee_id:String(d.get('payee_id')),timestamp:new Date().toISOString(),transactions_last_10m:Number(d.get('transactions_last_10m')),account_age_days:Number(d.get('account_age_days')),is_new_payee:d.has('is_new_payee'),is_new_device:d.has('is_new_device'),device_location_changed:d.has('device_location_changed')};try{const output=await post('/api/v1/fraud/assess',payload);clear(result);result.append(create('strong',output.severity+' · '+output.risk_score+'/100 · '+output.decision));result.append(create('p',output.reasons.length?output.reasons.join(' · '):'No rule triggers in this synthetic scenario.'));result.append(create('small',output.warning));}catch(error){result.textContent='Error: '+error.message;}});
-el('intelligence-form').addEventListener('submit',async event=>{event.preventDefault();const q=el('intel-query').value;const result=el('intel-results');result.textContent='Searching source catalog…';try{const data=await post('/api/v1/intelligence/search',{query:q,top_k:4});clear(result);if(!data.results.length){result.textContent='No matching reference in the current small catalog.';return;}const list=create('ul');for(const hit of data.results){const item=create('li');const anchor=create('a',hit.title);anchor.href=hit.source_url;anchor.target='_blank';anchor.rel='noopener noreferrer';item.append(anchor,create('div',hit.publisher+' · Source reviewed '+hit.reviewed_on));list.append(item);}result.append(list);}catch(error){result.textContent='Error: '+error.message;}});
-el('incident-form').addEventListener('submit',async event=>{event.preventDefault();const d=new FormData(event.currentTarget);const result=el('incident-result');result.textContent='Generating draft…';try{const report=await post('/api/v1/incidents/draft',{title:String(d.get('title')),summary:String(d.get('summary')),observed_at:new Date().toISOString(),evidence:[]});clear(result);result.append(create('strong',report.status));result.append(create('p',report.notice));const b=create('button','Copy draft JSON','secondary');b.type='button';b.addEventListener('click',()=>{navigator.clipboard?.writeText(JSON.stringify(report,null,2));b.textContent='Copied';});result.append(b);}catch(error){result.textContent='Error: '+error.message;}});
-const today=el('today-label');if(today){today.textContent=new Intl.DateTimeFormat(undefined,{dateStyle:'medium'}).format(new Date());}
+
+const byId = (id) => document.getElementById(id);
+const element = (tag, text, className) => {
+  const node = document.createElement(tag);
+  node.textContent = text ?? '';
+  if (className) node.className = className;
+  return node;
+};
+
+const VIEWS = ['overview', 'fraud', 'intelligence', 'incident'];
+
+function showView() {
+  const requested = decodeURIComponent(location.hash.replace(/^#/, ''));
+  const current = VIEWS.includes(requested) ? requested : 'overview';
+  document.querySelectorAll('[data-panel]').forEach((panel) => {
+    panel.hidden = panel.dataset.panel !== current;
+  });
+  document.querySelectorAll('[data-view]').forEach((link) => {
+    const active = link.dataset.view === current;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  const labels = {
+    overview: 'Overview', fraud: 'Transaction assessment',
+    intelligence: 'Threat intelligence', incident: 'Incident reports'
+  };
+  document.title = labels[current] + ' · THE GUARD';
+  window.scrollTo({top: 0, behavior: 'instant'});
+}
+
+async function post(path, payload) {
+  const response = await fetch(path, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(payload)
+  });
+  let body;
+  try { body = await response.json(); }
+  catch { throw new Error('The service returned an invalid response.'); }
+  if (!response.ok) {
+    const detail = body.detail;
+    throw new Error(
+      typeof detail === 'string' ? detail :
+      Array.isArray(detail) ? detail[0]?.msg || 'Request rejected.' :
+      'Request failed.'
+    );
+  }
+  return body;
+}
+
+async function checkHealth() {
+  const status = byId('api-status');
+  const healthText = byId('health-metric');
+  const dot = byId('api-indicator');
+  try {
+    const responses = await Promise.all([fetch('/health'), fetch('/readiness')]);
+    if (responses.some((response) => !response.ok)) throw new Error('Service unavailable');
+    const [health, readiness] = await Promise.all(responses.map((response) => response.json()));
+    const connected = health.status === 'ok';
+    status.textContent = connected ? 'Connected' : 'Unavailable';
+    status.className = connected ? 'connection ok' : 'connection error';
+    healthText.textContent = connected ? 'Online' : 'Unavailable';
+    dot.style.background = connected ? '#318567' : '#c7695f';
+    byId('ml-metric').textContent = readiness.network_ml === 'not_integrated' ? 'Not deployed' : 'Check readiness';
+  } catch {
+    status.textContent = 'Disconnected';
+    status.className = 'connection error';
+    healthText.textContent = 'Offline';
+    dot.style.background = '#c7695f';
+  }
+}
+
+byId('fraud-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const values = new FormData(event.currentTarget);
+  const result = byId('fraud-result');
+  result.textContent = 'Assessing transaction…';
+  const payload = {
+    amount_inr: Number(values.get('amount_inr')),
+    payer_id: String(values.get('payer_id')),
+    payee_id: String(values.get('payee_id')),
+    timestamp: new Date().toISOString(),
+    transactions_last_10m: Number(values.get('transactions_last_10m')),
+    account_age_days: Number(values.get('account_age_days')),
+    is_new_payee: values.has('is_new_payee'),
+    is_new_device: values.has('is_new_device'),
+    device_location_changed: values.has('device_location_changed')
+  };
+  try {
+    const output = await post('/api/v1/fraud/assess', payload);
+    result.replaceChildren(
+      element('strong', output.severity + ' · ' + output.risk_score + '/100 · ' + output.decision),
+      element('p', output.reasons.length ? output.reasons.join(' · ') : 'No rules triggered for this synthetic transaction.'),
+      element('small', output.warning)
+    );
+  } catch (error) { result.textContent = 'Could not assess transaction: ' + error.message; }
+});
+
+byId('intelligence-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const result = byId('intel-results');
+  result.textContent = 'Searching reference catalog…';
+  try {
+    const response = await post('/api/v1/intelligence/search', {
+      query: byId('intel-query').value, top_k: 4
+    });
+    if (!response.results.length) {
+      result.textContent = 'No matching references in the current catalog.';
+      return;
+    }
+    const list = element('ul');
+    for (const item of response.results) {
+      const row = element('li');
+      const link = element('a', item.title);
+      link.href = item.source_url;
+      link.rel = 'noopener noreferrer';
+      link.target = '_blank';
+      row.append(link, element('div', item.publisher + ' · Reviewed ' + item.reviewed_on));
+      list.append(row);
+    }
+    result.replaceChildren(list);
+  } catch (error) { result.textContent = 'Could not search: ' + error.message; }
+});
+
+byId('incident-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const values = new FormData(event.currentTarget);
+  const result = byId('incident-result');
+  result.textContent = 'Preparing report…';
+  try {
+    const report = await post('/api/v1/incidents/draft', {
+      title: String(values.get('title')),
+      summary: String(values.get('summary')),
+      observed_at: new Date().toISOString(),
+      evidence: []
+    });
+    const copyButton = element('button', 'Copy report JSON', 'primary-button');
+    copyButton.type = 'button';
+    copyButton.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(report, null, 2));
+        copyButton.textContent = 'Copied';
+      } catch { copyButton.textContent = 'Copy unavailable'; }
+    });
+    result.replaceChildren(
+      element('strong', report.status),
+      element('p', report.notice),
+      copyButton
+    );
+  } catch (error) { result.textContent = 'Could not prepare report: ' + error.message; }
+});
+
+byId('today-label').textContent = new Intl.DateTimeFormat(undefined, {
+  month: 'short', day: 'numeric', year: 'numeric'
+}).format(new Date());
+window.addEventListener('hashchange', showView);
+showView();
 checkHealth();
