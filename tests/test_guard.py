@@ -280,12 +280,20 @@ def test_dashboard_has_accessible_workflow_structure():
     ):
         assert marker in page
     assert "THE GUARD" in page
+    assert 'id="tool-index"' in page
+    assert 'class="hero-visual"' in page
+    assert 'href="#fraud"' in page
+    assert 'href="#intelligence"' in page
+    assert 'href="#incident"' in page
     css = client.get("/styles.css")
     assert css.status_code == 200
-    assert ".services-table" in css.text
+    assert ".hero-visual" in css.text
+    assert ".entry-grid" in css.text
+    assert "@media(prefers-reduced-motion:reduce)" in css.text
     assert "prefers-reduced-motion" in css.text
     js = client.get("/app.js")
     assert js.status_code == 200
     assert "hashchange" in js.text
     assert "showView" in js.text
+    assert "tool-index" in js.text
 
