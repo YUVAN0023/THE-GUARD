@@ -27,7 +27,11 @@ function showView() {
     intelligence: 'Threat intelligence', incident: 'Incident reports'
   };
   document.title = labels[current] + ' · THE GUARD';
-  window.scrollTo({top: 0, behavior: 'instant'});
+  if (requested === 'tool-index') {
+    document.getElementById('tool-index')?.scrollIntoView({behavior: 'instant', block: 'start'});
+  } else {
+    window.scrollTo({top: 0, behavior: 'instant'});
+  }
 }
 
 async function post(path, payload) {
@@ -60,15 +64,15 @@ async function checkHealth() {
     const [health, readiness] = await Promise.all(responses.map((response) => response.json()));
     const connected = health.status === 'ok';
     status.textContent = connected ? 'Connected' : 'Unavailable';
-    status.className = connected ? 'connection ok' : 'connection error';
+    status.className = connected ? 'live-status ok' : 'live-status error';
     healthText.textContent = connected ? 'Online' : 'Unavailable';
-    dot.style.background = connected ? '#318567' : '#c7695f';
+    dot.style.background = connected ? '#d2ff00' : '#ff7e63';
     byId('ml-metric').textContent = readiness.network_ml === 'not_integrated' ? 'Not deployed' : 'Check readiness';
   } catch {
     status.textContent = 'Disconnected';
-    status.className = 'connection error';
+    status.className = 'live-status error';
     healthText.textContent = 'Offline';
-    dot.style.background = '#c7695f';
+    dot.style.background = '#ff7e63';
   }
 }
 
