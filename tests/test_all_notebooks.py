@@ -1,0 +1,72 @@
+"""Static, non-executing checks for the complete THE GUARD Colab pipeline.
+
+These checks run in GitHub Actions without Google Drive, training data or GPU.
+They do not assert that model training, Phase 2F or 2G have executed.
+"""
+import ast
+import json
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+NOTEBOOKS = [
+    "00_THE_GUARD_Setup.ipynb",
+    "01_THE_GUARD_EDA.ipynb",
+    "02_THE_GUARD_Preprocessing.ipynb",
+    "03_THE_GUARD_Dataset_Splitting.ipynb",
+    "04_THE_GUARD_Baseline_Models.ipynb",
+    "05_THE_GUARD_XGBoost.ipynb",
+    "06_THE_GUARD_Isolation_Forest.ipynb",
+    "07_THE_GUARD_Autoencoder.ipynb",
+    "08_THE_GUARD_Phase_2F_VALIDATION_READY.ipynb",
+    "09_THE_GUARD_Independent_Test_PREPARED.ipynb",
+]
+
+
+def python_from_colab(source: str) -> str:
+    """Jupyter shell/magic lines are IPython syntax, not Python syntax."""
+    lines = []
+    for line in source.splitlines(keepends=True):
+        if line.lstrip().startswith(("!", "%")):
+            # These are valid in Colab; they need Colab to execute.
+            lines.append("\n")
+        else:
+            lines.append(line)
+    return "".join(lines)
+
+
+@pytest.mark.parametrize("filename", NOTEBOOKS)
+def test_notebook_structure_and_code_syntax(filename):
+    path = ROOT / "notebooks" / filename
+    notebook = json.loads(path.read_text(encoding="utf-8"))
+    assert notebook["nbformat"] == 4
+    assert notebook["cells"]
+    assert notebook.get("metadata") is not None
+    code_count = 0
+    for index, cell in enumerate(notebook["cells"], start=1):
+        assert cell["cell_type"] in ("code", "markdown", "raw")
+        assert isinstance(cell["source"], list)
+        if cell["cell_type"] == "code":
+            code_count += 1
+            source = "".join(cell["source"])
+            ast.parse(python_from_colab(source), filename=f"{filename}:cell{index}")
+            assert cell.get("execution_count") is None, "Commit source only, not execution history"
+            assert not cell.get("outputs"), "Notebook outputs must be stripped"
+    assert code_count
+    payload = path.read_text(encoding="utf-8")
+    assert "/content/drive/MyDrive/SENTINEL" not in payload
+
+
+def test_independent_test_guard_remains_in_place():
+    phase2f = json.loads((ROOT / "notebooks" / NOTEBOOKS[8]).read_text(encoding="utf-8"))
+    phase2g = json.loads((ROOT / "notebooks" / NOTEBOOKS[9]).read_text(encoding="utf-8"))
+    phase2f_code = "\n".join("".join(c["source"]) for c in phase2f["cells"] if c["cell_type"] == "code")
+    assert "test.parquet" not in phase2f_code, "Phase 2F must not touch independent test"
+    snippets = ["".join(c["source"]) for c in phase2g["cells"] if c["cell_type"] == "code"]
+    gate = next(i for i, s in enumerate(snippets) if "ready_for_phase_2g" in s)
+    test_read = next(i for i, s in enumerate(snippets) if "pd.read_parquet(test_path" in s)
+    assert gate < test_read, "Phase 2G gate must precede independent test reading"
+    assert "audit_budget_met" in snippets[gate]
+    assert "normalization_reference_sha256" in snippets[gate]
+    assert all("test.parquet" not in s for s in snippets[:test_read])
