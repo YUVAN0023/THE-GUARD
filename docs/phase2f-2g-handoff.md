@@ -74,3 +74,49 @@ change thresholds or select a superior test-time candidate.
   and a **new independent final test** for an unbiased final claim.
 - Local score validation could not complete without a Parquet reader in the
   available non-Colab environment; do not claim Phase 2F is finished.
+
+## December 2026 — Phase 2F recalibration v2 (separate artifact)
+
+The original 2F run reproduced all saved model scores but **failed** the 0.1%
+false-positive budget on the 40% validation feedback split:
+
+- Frozen selected fusion: weighted, XGBoost 95%, Autoencoder 5%, IF 0%.
+- Original feedback: 131 FP among 124,304 benign samples, FPR ~0.1054%.
+- Original classifier: 48 FP and 30 FN; original selected fusion: 131 FP and
+  3 FN. **The original failed run remains the official history.**
+
+The new `notebooks/08_THE_GUARD_Recalibration_v2.ipynb` is a **deliberate
+post-feedback development revision**, not a fresh held-out experiment. It:
+
+1. Does **not** read the independent `test.parquet` partition.
+2. Verifies the previous failed config, validation row fingerprint,
+   original score arrays and saved normalization reference hash.
+3. Retains the **same fusion type and weights**, so model selection is not
+   repeated against prior feedback.
+4. Selects a new threshold on **the entire existing validation partition**
+   with a stricter **0.08% calibration FPR**, while retaining a **0.1%
+   research target**. This margin was chosen after seeing the failed audit,
+   so there is no new independent validation claim.
+5. Saves **versioned outputs**, without overwriting v1:
+   `configs/hybrid_risk_config_v2.json` and
+   `metrics/hybrid_v2/normalization_references.npz`.
+6. Records that the earlier audit was seen and validation used for threshold
+   selection. All v2 validation measurements are *development metrics*.
+
+The matching independent `notebooks/09_THE_GUARD_Independent_Test_v2.ipynb`
+checks this versioned freeze, target calibration, metadata and normalized
+reference fingerprint before reading `test.parquet`. It must be run **once,
+after 2F v2 has fully completed**. If the final independent test FPR exceeds
+0.1%, report that failure; never use test results to change thresholds.
+
+### Running the revision
+
+Open the **new** 08 v2 notebook in Google Colab and select Runtime → Run all.
+Do not rerun 00–07; this notebook uses prior validated model and score
+artifacts. Check the final output for `READY FOR ONE INDEPENDENT TEST: True`.
+This is an approval to run a genuine independent evaluation, **not a
+guarantee of test performance**.
+
+The original 08 Phase 2F notebook and original 09 Phase 2G notebook remain in
+the repository as historical, fail-closed artifacts. Use the matching v2
+pair; do not mix configs from different revisions.
