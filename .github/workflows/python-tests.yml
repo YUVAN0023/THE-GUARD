@@ -15,6 +15,10 @@ jobs:
           python-version: '3.11'
       - name: Install test dependencies
         run: pip install numpy fastapi 'pydantic>=2' httpx pytest
+      - name: Compile all repository Python sources
+        run: python -m compileall -q backend ml rag fraud_detection compliance tests scripts
+      - name: Check frontend JavaScript syntax
+        run: node --check frontend/app.js
       - name: Run tests
         run: python -m pytest -q tests/
 
@@ -33,3 +37,42 @@ jobs:
           python -m pip install numpy pandas scikit-learn xgboost joblib fastapi 'pydantic>=2' httpx pytest
       - name: Verify artifact round trip and ML utilities
         run: python -m pytest -q tests/test_model_loader_integration.py tests/test_guard.py
+
+  packaging-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build research API Docker image
+        run: docker build --pull=false -t the-guard-smoke .
+      - name: Smoke-test running API and static frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          cid=$(docker run -d --rm -p 127.0.0.1:18000:8000 the-guard-smoke)
+          trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
+          curl -fsS --retry 30 --retry-connrefused --retry-delay 1 http://127.0.0.1:18000/health > health.json
+          python - <<'PY'
+          import json
+          assert json.load(open('health.json'))['status']=='ok'
+          PY
+          curl -fsS http://127.0.0.1:18000/readiness > readiness.json
+          python - <<'PY'
+          import json
+          result=json.load(open('readiness.json'))
+          assert result['production_ready'] is False
+          assert result['network_ml']=='not_integrated'
+          PY
+          curl -fsS http://127.0.0.1:18000/ > index.html
+          grep -q 'id="fraud-form"' index.html
+          curl -fsS http://127.0.0.1:18000/app.js >/dev/null
+          curl -fsS http://127.0.0.1:18000/styles.css >/dev/null
+          curl -fsS -X POST http://127.0.0.1:18000/api/v1/fraud/assess \
+            -H 'Content-Type: application/json' \
+            -d '{"amount_inr":1000,"payer_id":"test-a","payee_id":"test-b","timestamp":"2026-12-16T00:00:00+00:00","transactions_last_10m":1,"account_age_days":365}' > fraud.json
+          python - <<'PY'
+          import json
+          result=json.load(open('fraud.json'))
+          assert result['model_type'] and result['risk_score'] >= 0
+          PY
+          echo 'Docker API health, readiness, frontend assets and fraud demo passed'
