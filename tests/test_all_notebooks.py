@@ -21,6 +21,8 @@ NOTEBOOKS = [
     "07_THE_GUARD_Autoencoder.ipynb",
     "08_THE_GUARD_Phase_2F_VALIDATION_READY.ipynb",
     "09_THE_GUARD_Independent_Test_PREPARED.ipynb",
+    "08_THE_GUARD_Recalibration_v2.ipynb",
+    "09_THE_GUARD_Independent_Test_v2.ipynb",
 ]
 
 
@@ -70,3 +72,30 @@ def test_independent_test_guard_remains_in_place():
     assert "audit_budget_met" in snippets[gate]
     assert "normalization_reference_sha256" in snippets[gate]
     assert all("test.parquet" not in s for s in snippets[:test_read])
+
+
+def test_recalibration_v2_preserves_prior_failed_audit_and_no_test_access():
+    recal = json.loads((ROOT / "notebooks" / "08_THE_GUARD_Recalibration_v2.ipynb").read_text(encoding="utf-8"))
+    code = "\n".join("".join(c["source"]) for c in recal["cells"] if c["cell_type"] == "code")
+    assert "original_audit_was_seen" in code
+    assert "audit_is_independent_test" in code
+    assert "CALIBRATION_FPR=.0008" in code
+    assert "TARGET_FPR=.001" in code
+    assert "OLD_SCORES" in code and "OLD_REFS" in code
+    assert "hybrid_risk_config_v2.json" in code
+    assert "test.parquet" not in code
+    assert "pd.read_parquet(validation)" in code
+
+
+def test_independent_v2_gate_uses_versioned_config_before_opening_test():
+    tested = json.loads((ROOT / "notebooks" / "09_THE_GUARD_Independent_Test_v2.ipynb").read_text(encoding="utf-8"))
+    code = ["".join(c["source"]) for c in tested["cells"] if c["cell_type"] == "code"]
+    gate = next(i for i, c in enumerate(code) if "original_audit_was_seen" in c)
+    test_read = next(i for i, c in enumerate(code) if "pd.read_parquet(test_path" in c)
+    assert gate < test_read
+    assert "hybrid_risk_config_v2.json" in code[gate]
+    assert "hybrid_v2/normalization_references.npz" in code[gate]
+    assert "frozen_after_validation_feedback" in code[gate]
+    assert "ready_for_phase_2g" in code[gate]
+    assert "normalization_reference_sha256" in code[gate]
+    assert all("test.parquet" not in c for c in code[:test_read])
