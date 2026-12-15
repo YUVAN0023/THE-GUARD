@@ -99,3 +99,19 @@ def test_independent_v2_gate_uses_versioned_config_before_opening_test():
     assert "ready_for_phase_2g" in code[gate]
     assert "normalization_reference_sha256" in code[gate]
     assert all("test.parquet" not in c for c in code[:test_read])
+
+
+def test_v2_preserves_original_classifier_precision():
+    """Early float64 conversion breaks exact saved fusion score agreement."""
+    recal = json.loads((ROOT / "notebooks" / "08_THE_GUARD_Recalibration_v2.ipynb").read_text(encoding="utf-8"))
+    code = "\n".join("".join(c["source"]) for c in recal["cells"] if c["cell_type"] == "code")
+    assert "p=np.asarray(saved['xgb'])" in code
+    assert "assert p.dtype==np.float32" in code
+    assert "np.array_equal(risk,prior_risk)" in code
+    assert "p=np.asarray(saved['xgb'],dtype=np.float64)" not in code
+
+    evaluation = json.loads((ROOT / "notebooks" / "09_THE_GUARD_Independent_Test_v2.ipynb").read_text(encoding="utf-8"))
+    evaluate_code = "\n".join("".join(c["source"]) for c in evaluation["cells"] if c["cell_type"] == "code")
+    assert "prob=np.asarray(xg.predict_proba(xp))" in evaluate_code
+    assert "assert prob.dtype==np.float32" in evaluate_code
+    assert "prob=np.asarray(xg.predict_proba(xp),dtype=np.float64)" not in evaluate_code
