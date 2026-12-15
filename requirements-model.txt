@@ -1,8 +1,9 @@
+# Model compatibility: pins reflect the training versions in Drive/configs/environment.json.
 # Optional dependencies for offline XGBoost / Isolation Forest / Autoencoder serving.
 # Install after requirements-api.txt. CPU torch is enough for low-volume inference.
 numpy>=1.26,<3
 pandas>=2.0,<3
-scikit-learn>=1.4,<2
-xgboost>=2,<4
+scikit-learn==1.6.1  # Saved Isolation Forest, RobustScaler and LabelEncoder artifacts
+xgboost==3.4.1  # Recorded training environment; exact reproducibility
 joblib>=1.3,<2
 torch>=2.2,<3
