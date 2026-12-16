@@ -14,6 +14,16 @@ app = FastAPI(
     version="0.1.0",
 )
 
+@app.middleware("http")
+async def research_response_headers(request, call_next):
+    response = await call_next(request)
+    # Reduce unintended caching of investigation details and private model evidence.
+    if request.url.path.startswith(("/api/v1/soc/", "/api/v1/network/")):
+        response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
 
 class TransactionRequest(BaseModel):
     amount_inr: float = Field(gt=0, le=10_000_000)
