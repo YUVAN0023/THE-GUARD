@@ -160,6 +160,15 @@ def load_cicflowmeter_csv(data: bytes, features: list[str]):
             raise ParityInputError(
                 f"Row {count}: duplicated forward-header columns disagree"
             )
+        # Historical exports can contain a separate metadata "Dst Port"
+        # alongside a model "Destination Port" feature. Never accept a row
+        # whose identity refers to a different port than its model input.
+        try:
+            header_port = int(raw[meta_positions["dst_port"]].strip())
+        except ValueError as exc:
+            raise ParityInputError("Invalid destination port in flow identity") from exc
+        if values["Destination Port"] != header_port:
+            raise ParityInputError(f"Row {count}: destination port metadata/feature disagreement")
         rows[key] = values
     if not rows:
         raise ParityInputError("CSV contains no flow rows")
