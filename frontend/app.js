@@ -8,7 +8,7 @@ const element = (tag, text, className) => {
   return node;
 };
 
-const VIEWS = ['overview', 'fraud', 'intelligence', 'incident'];
+const VIEWS = ['overview', 'network', 'fraud', 'intelligence', 'incident'];
 
 function showView() {
   const requested = decodeURIComponent(location.hash.replace(/^#/, ''));
@@ -23,7 +23,7 @@ function showView() {
     else link.removeAttribute('aria-current');
   });
   const labels = {
-    overview: 'Overview', fraud: 'Transaction assessment',
+    overview: 'Overview', network: 'Network analysis', fraud: 'Transaction assessment',
     intelligence: 'Threat intelligence', incident: 'Incident reports'
   };
   document.title = labels[current] + ' · THE GUARD';
@@ -67,7 +67,7 @@ async function checkHealth() {
     status.className = connected ? 'live-status ok' : 'live-status error';
     healthText.textContent = connected ? 'Online' : 'Unavailable';
     dot.style.background = connected ? '#d2ff00' : '#ff7e63';
-    byId('ml-metric').textContent = readiness.network_ml === 'not_integrated' ? 'Not deployed' : 'Check readiness';
+    byId('ml-metric').textContent = readiness.network_ml === 'configured_research_only' ? 'Configured (local)' : 'Not configured';
   } catch {
     status.textContent = 'Disconnected';
     status.className = 'live-status error';
@@ -75,6 +75,137 @@ async function checkHealth() {
     dot.style.background = '#ff7e63';
   }
 }
+
+// All network-model credentials live only in the password input until this tab closes.
+// No sessionStorage, localStorage, analytics, or access-key query parameters.
+let currentNetworkSchema = null;
+
+async function networkRequest(url, method = 'GET', payload = null) {
+  const secret = byId('network-key').value.trim();
+  if (secret.length < 16) throw new Error('Enter your local demo key (minimum 16 characters).');
+  const options = {method, headers: {'X-Guard-Demo-Key': secret}};
+  if (payload !== null) {
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(payload);
+  }
+  let response;
+  try { response = await fetch(url, options); }
+  catch { throw new Error('Cannot connect to the local API. Start THE GUARD on 127.0.0.1 first.'); }
+  let result;
+  try { result = await response.json(); }
+  catch { throw new Error('API returned an unreadable response.'); }
+  if (!response.ok) {
+    const detail = result.detail;
+    throw new Error(typeof detail === 'string' ? detail : 'Request rejected (HTTP ' + response.status + ').');
+  }
+  return result;
+}
+
+async function loadNetworkSchema() {
+  const text = byId('network-schema-status');
+  text.textContent = 'Checking frozen network model…';
+  currentNetworkSchema = null;
+  byId('network-template-button').disabled = true;
+  try {
+    const schema = await networkRequest('/api/v1/network/schema');
+    if (schema.feature_count !== 70 || schema.ordered_features.length !== 70 ||
+        schema.model_status !== 'frozen_offline_research') {
+      throw new Error('Unsupported network schema returned by the service.');
+    }
+    currentNetworkSchema = schema;
+    byId('network-template-button').disabled = false;
+    text.textContent = 'Ready · 70 ordered features · frozen Phase 2G research model. No live monitoring.';
+    return schema;
+  } catch (error) {
+    text.textContent = 'Unavailable: ' + error.message;
+    throw error;
+  }
+}
+
+byId('network-schema-button').addEventListener('click', async () => {
+  try { await loadNetworkSchema(); }
+  catch { /* already displayed next to control */ }
+});
+byId('network-key').addEventListener('input', () => {
+  currentNetworkSchema = null;
+  byId('network-template-button').disabled = true;
+  byId('network-schema-status').textContent = 'Key changed. Check the model schema again.';
+});
+byId('network-template-button').addEventListener('click', () => {
+  if (!currentNetworkSchema) return;
+  const blank = Object.fromEntries(currentNetworkSchema.ordered_features.map((name) => [name, 0]));
+  const blob = new Blob([JSON.stringify({flows: [blank]}, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'guard-flow-template.json';
+  link.click();
+  URL.revokeObjectURL(url);
+  byId('network-schema-status').textContent =
+    'Blank template downloaded. Zero values are placeholders, NOT meaningful traffic observations.';
+});
+byId('network-file').addEventListener('change', async (event) => {
+  const file = event.currentTarget.files?.[0];
+  if (!file) return;
+  const status = byId('network-result');
+  if (file.size > 256 * 1024) {
+    status.textContent = 'JSON file too large. Maximum 256 KB and 10 flows.';
+    return;
+  }
+  try {
+    byId('network-json').value = await file.text();
+    status.textContent = 'Loaded ' + file.name + '. Review the values and select Analyze flows.';
+  } catch {
+    status.textContent = 'Unable to read this JSON file.';
+  }
+});
+
+byId('network-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const output = byId('network-result');
+  output.textContent = 'Validating model features…';
+  try {
+    const schema = currentNetworkSchema || await loadNetworkSchema();
+    let parsed;
+    try { parsed = JSON.parse(byId('network-json').value); }
+    catch { throw new Error('Invalid JSON file. Supply a JSON object, array, or {"flows": [...]} payload.'); }
+    const flows = Array.isArray(parsed) ? parsed : (
+      parsed !== null && typeof parsed === 'object' && Array.isArray(parsed.flows) ? parsed.flows : [parsed]
+    );
+    if (flows.length < 1 || flows.length > 10) throw new Error('Supply between 1 and 10 flows.');
+    const expected = schema.ordered_features;
+    for (const [idx, row] of flows.entries()) {
+      if (row === null || typeof row !== 'object' || Array.isArray(row)) {
+        throw new Error('Flow ' + (idx + 1) + ' must be a JSON object.');
+      }
+      const names = Object.keys(row);
+      if (names.length !== expected.length || expected.some((name) =>
+        !Object.hasOwn(row, name) || typeof row[name] !== 'number' || !Number.isFinite(row[name])
+      )) throw new Error('Flow ' + (idx + 1) + ' must contain all 70 numeric feature names exactly.');
+    }
+    output.textContent = 'Running frozen XGBoost + anomaly models…';
+    const response = await networkRequest('/api/v1/network/analyze', 'POST', {flows});
+    const list = element('div', '', 'network-detections');
+    for (const [i, result] of response.detections.entries()) {
+      const card = element('article', '', 'network-detection');
+      const heading = element('strong', 'Flow ' + (i + 1) + ' · ' +
+        (result.alert ? 'ALERT' : 'NO ALERT') + ' · ' + result.severity);
+      const label = element('p', 'Reported label: ' + result.reported_label);
+      const risk = element('p', 'Risk index: ' + result.risk_index.toFixed(2) + '/100' +
+        ' · Frozen score: ' + result.risk_score.toFixed(6));
+      const evidence = element('small', 'XGBoost attack score: ' + result.xgboost_attack_score.toFixed(6) +
+        ' · Autoencoder percentile: ' + result.autoencoder_percentile.toFixed(6) +
+        ' · Isolation Forest percentile: ' + result.isolation_percentile.toFixed(6));
+      const detail = element('small', '95% XGBoost · 5% Autoencoder · 0% Isolation Forest');
+      card.classList.toggle('alert', Boolean(result.alert));
+      card.append(heading, label, risk, evidence, detail);
+      list.append(card);
+    }
+    output.replaceChildren(list, element('p', response.notice, 'network-disclaimer'));
+  } catch (error) {
+    output.textContent = 'Network analysis unavailable: ' + error.message;
+  }
+});
 
 byId('fraud-form').addEventListener('submit', async (event) => {
   event.preventDefault();
