@@ -305,3 +305,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .capture-flow-row a{color:var(--lime)}
 @media(max-width:1050px){.capture-intro{grid-template-columns:1fr}.capture-workspace{grid-template-columns:1fr}.capture-pane{padding-bottom:28px;border-bottom:1px solid #45513f}}
 @media(max-width:600px){.capture-main{padding-left:16px;padding-right:16px}.capture-result-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.capture-warning{font-size:11px;padding:14px}}
+
+
+/* Phase 4B: evidence-led compatibility gate, no misleading green approval. */
+.capture-parity{margin:45px 0 35px;padding-top:5px;border-top:1px solid #55634d}
+.capture-parity .pane-top h3{font:800 11px/1.5 "Courier New",monospace;margin:0}
+.capture-parity-content{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(245px,.75fr);gap:clamp(25px,4vw,70px);align-items:center;padding:35px 0 24px}
+.capture-parity h2{font:900 clamp(29px,3.6vw,55px)/.98 Impact,"Arial Black",sans-serif;letter-spacing:-.02em;max-width:580px;margin:12px 0}
+.capture-parity h2 span{color:var(--lime)}
+.capture-parity-content p{font-size:12px;line-height:1.75;color:#a6b89d;max-width:570px}
+.capture-parity .ghost-button{margin:10px 0}
+.capture-research-link{display:block;margin-top:12px;font-size:12px;color:var(--lime);text-decoration:underline;text-underline-offset:4px}
+.capture-parity-status{display:grid;gap:13px;border:1px solid #64755a;border-left:3px solid #e6a276;padding:26px;background:#24291f;min-height:150px;align-content:center}
+.capture-parity-status strong{font:900 19px/1.2 "Courier New",monospace;color:#ffbb89}
+.capture-parity-status span{font:750 12px/1.5 "Courier New",monospace;color:#c1cdbb}
+.capture-parity-status p{margin:2px 0;font-size:11px}
+@media(max-width:950px){.capture-parity-content{grid-template-columns:1fr}.capture-parity-status{min-height:110px}}
