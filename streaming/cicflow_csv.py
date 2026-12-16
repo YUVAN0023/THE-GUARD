@@ -121,7 +121,7 @@ def load_cicflowmeter_csv(data: bytes, features: list[str]):
     numbers, or missing second forward-header column all hard fail.
     """
     if not isinstance(data, bytes) or not 1 <= len(data) <= MAX_CSV_BYTES:
-        raise ParityInputError("Feature CSV must be <= 4 MiB and nonempty")
+        raise ParityInputError("Feature CSV size limit: <= 4 MiB and nonempty required")
     if len(features) != 70 or len(set(features)) != 70:
         raise ParityInputError("Expected exact pinned 70-feature list")
     try:
