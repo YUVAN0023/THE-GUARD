@@ -129,6 +129,13 @@ Use the zero-dependency CLI on the same machine, without running the web API:
 It prints a JSON summary and never invokes the trained models or saves
 packet data.
 
+**Phase 4B status:** The project now has an explicit [CICFlowMeter
+compatibility and provenance audit protocol](phase4b-cicflowmeter-compatibility.md),
+including all 70 feature names, a conservative legacy/Java CSV importer,
+source/executable/PCAP/CSV hashes and flow-identity-aligned numerical
+comparison. No authentic trusted source pair has been verified yet.
+The raw-PCAP inference gate remains blocked.
+
 ## What must be validated before raw PCAP ML scoring
 
 Raw PCAP scoring is intentionally disabled pending a **separate extractor
