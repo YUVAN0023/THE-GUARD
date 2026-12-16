@@ -16,6 +16,7 @@
       <a href="#overview" class="wordmark" aria-label="THE GUARD — go to overview"><span class="brand-icon" aria-hidden="true">G<span>/</span></span><span class="brand-name">THE GUARD<span class="brand-asterisk">✳</span></span></a>
       <nav class="global-nav" aria-label="Main navigation">
         <a href="#overview" class="nav-link active" data-view="overview">Home</a>
+        <a href="#network" class="nav-link" data-view="network">Network analysis</a>
         <a href="#fraud" class="nav-link" data-view="fraud">Transactions</a>
         <a href="#intelligence" class="nav-link" data-view="intelligence">Intelligence</a>
         <a href="#incident" class="nav-link" data-view="incident">Reports</a>
@@ -52,8 +53,9 @@
         </div>
 
         <div class="tool-index" id="tool-index">
-          <div class="section-top"><p class="section-eyebrow">01 / WHAT YOU CAN DO</p><h2>Choose your <em>next move.</em></h2><p>Three tools. No hunting through menus.</p></div>
+          <div class="section-top"><p class="section-eyebrow">01 / WHAT YOU CAN DO</p><h2>Choose your <em>next move.</em></h2><p>Four direct workspaces. No hunting through menus.</p></div>
           <div class="entry-grid">
+            <a class="entry entry-network" href="#network"><span class="entry-top"><span>01 / DETECT</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">⌁</span><h3>Network<br>analysis</h3><p>Run frozen, evaluated models on extracted flow features.</p></div><span class="entry-footer">OPEN NETWORK LAB <span aria-hidden="true">→</span></span></a>
             <a class="entry entry-first" href="#fraud"><span class="entry-top"><span>01 / ASSESS</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">↘</span><h3>Transaction<br>analysis</h3><p>Investigate synthetic UPI activity with transparent screening rules.</p></div><span class="entry-footer">OPEN ASSESSMENT <span aria-hidden="true">→</span></span></a>
             <a class="entry entry-second" href="#intelligence"><span class="entry-top"><span>02 / RESEARCH</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">◎</span><h3>Threat<br>intelligence</h3><p>Find relevant CERT-In, RBI and MITRE source references.</p></div><span class="entry-footer">SEARCH SOURCES <span aria-hidden="true">→</span></span></a>
             <a class="entry entry-third" href="#incident"><span class="entry-top"><span>03 / DOCUMENT</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">≡</span><h3>Incident<br>reports</h3><p>Turn investigation notes into structured drafts for human review.</p></div><span class="entry-footer">START REPORT <span aria-hidden="true">→</span></span></a>
@@ -64,12 +66,31 @@
           <div class="readiness-top"><div><span class="section-eyebrow">02 / PLATFORM</span><h2 id="readiness-heading">System readiness<span class="green-dot" id="api-indicator"></span></h2></div><span class="readiness-aside">CURRENT ENVIRONMENT / NO LIVE MONITORING</span></div>
           <div class="readiness-grid">
             <div class="readiness-item"><span>API SERVICE</span><strong id="health-metric">Checking</strong><small>Local development server</small></div>
-            <div class="readiness-item"><span>NETWORK DETECTION</span><strong id="ml-metric">Not deployed</strong><small>Model validation in progress</small></div>
+            <div class="readiness-item"><span>NETWORK DETECTION</span><strong id="ml-metric">Not configured</strong><small>Frozen v2 model · local only</small></div>
             <div class="readiness-item"><span>TRANSACTION ENGINE</span><strong>Rules baseline</strong><small>Not a trained fraud classifier</small></div>
             <div class="readiness-item"><span>KNOWLEDGE</span><strong>Reference search</strong><small>Official-source summaries</small></div>
           </div>
           <p class="research-notice"><span aria-hidden="true">ⓘ</span> Research prototype. No live network traffic is monitored; risk scores are not payment authorization decisions.</p>
         </section>
+      </section>
+
+      <section class="view workspace-view" id="network" data-panel="network" aria-labelledby="network-title" hidden>
+        <div class="workspace-header"><div class="workspace-heading"><a href="#overview" class="back-link">← BACK TO HOME</a><p class="eyeline"><span class="eyeline-mark"></span> WORKSPACE / NETWORK</p><h1 id="network-title">NETWORK<br><span>ANALYSIS.</span></h1><p>Evaluate extracted flow features using THE GUARD's frozen, independently tested network detector.</p></div><div class="workspace-side-art" aria-hidden="true"><span>04</span><div class="art-line"></div><strong>FROZEN<br>DETECTION</strong></div></div>
+        <div class="workspace-body network-body">
+          <div class="form-pane">
+            <div class="pane-top"><span>INPUT / FEATURE-EXTRACTED FLOWS</span><span>LOCAL RESEARCH ONLY</span></div>
+            <p class="form-intro">This tool requires a trusted model root on your computer and a local demo key. It does not capture packets or monitor live traffic. Never paste customer data or passwords.</p>
+            <form id="network-form" class="guard-form">
+              <label for="network-key">Local demo API key<input id="network-key" name="demo_key" type="password" minlength="16" autocomplete="off" spellcheck="false" placeholder="Key configured in GUARD_DEMO_API_KEY" required></label>
+              <div class="network-quick-actions"><button id="network-schema-button" type="button" class="ghost-button">Check model &amp; schema ↗</button><button id="network-template-button" type="button" class="ghost-button" disabled>Download blank JSON template ↓</button></div>
+              <div id="network-schema-status" class="network-inline-status" aria-live="polite">Model schema not loaded. Configure the API first, then check the schema.</div>
+              <label for="network-json">Feature-extracted JSON flows <span class="network-field-hint">1–10 records · all 70 named features required</span><textarea id="network-json" rows="8" spellcheck="false" placeholder='{"flows":[{"Destination Port":443,"Flow Duration":1200,...}]}' required></textarea></label>
+              <label for="network-file" class="file-upload-label">Or choose a .json file<input id="network-file" type="file" accept=".json,application/json"></label>
+              <button class="action-primary form-submit" type="submit"><span>Analyze flows</span><span aria-hidden="true">↗</span></button>
+            </form>
+          </div>
+          <aside class="result-pane"><div class="pane-top"><span>OUTPUT / FROZEN PHASE 2G</span><span>NOT LIVE</span></div><div id="network-result" class="tool-result" role="status" aria-live="polite"><span class="empty-glyph">⌁</span><p>Load an extracted-flow JSON file, then run analysis to see the true model scores, alert decisions, and supporting evidence.</p></div><p class="form-intro">A risk index is a ranking aid, not an attack probability. The reported performance comes from CICIDS2017 offline evaluation.</p></aside>
+        </div>
       </section>
 
       <section class="view workspace-view" id="fraud" data-panel="fraud" aria-labelledby="fraud-title" hidden>
