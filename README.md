@@ -29,6 +29,7 @@ The repository now contains a **local-only demonstration** of:
 - **Network analysis UI** with one-click navigation, JSON upload, authenticated 70-feature schema and genuine model outputs (no live packet capture). Disabled until configured; the other research tools remain available.
 - **Phase 3B SOC:** SQLite-backed local alert history for model-positive detections, severity and status filters, timestamped analyst decisions, and human-reviewed draft incident reports. [Usage and limits](docs/phase3b-soc.md).
 - **Phase 4 offline ingestion:** Header-only classic PCAP inspection with bounded local progress and no raw-PCAP model inference. Full external 70-feature JSON can reuse the frozen detector and SOC; semantic feature compatibility remains unproven. [Design and limitations](docs/phase4-ingestion.md).
+- **Phase 4B extractor compatibility research:** Pinned 70-feature inventory, strict CICFlowMeter CSV column importer, hashed flow-identity alignment, real capture/CSV/JAR SHA-256 provenance reports, and gated numerical comparison. Raw-PCAP-to-model scoring remains **blocked** without trusted reference captures and external parity evidence. [Protocol and research](docs/phase4b-cicflowmeter-compatibility.md).
 - Automated tests via GitHub Actions, with heavier ML tests skipped when optional packages are absent.
 
 ### Quick start
@@ -83,6 +84,23 @@ SOC behavior are unchanged.
 
 **Raw PCAP → model inference remains BLOCKED** pending independently measured
 feature-extractor parity. [Read requirements and safety boundaries](docs/phase4-ingestion.md).
+
+### Phase 4B — Verify CICFlowMeter feature parity (blocked until evidenced)
+
+The repository includes command-line tools to inventory the **exact 70
+frozen model features**, record provenance of a separately run CICFlowMeter
+Java build, and compare two real CSV exports using **flow identity rather
+than row order**. It rejects nonfinite fields, ambiguous duplicate columns,
+unmatched flow IDs and mismatched file hashes.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.show_feature_inventory --output feature_inventory.json
+```
+
+See [the full CICFlowMeter parity protocol](docs/phase4b-cicflowmeter-compatibility.md)
+for manifest and comparison commands. **No independent reference CSV/PCAP
+pair has been verified yet**; successful synthetic tests do not establish
+training-pipeline compatibility and cannot enable raw PCAP inference.
 
 ## Planned platform components
 
