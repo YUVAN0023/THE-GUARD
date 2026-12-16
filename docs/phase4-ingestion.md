@@ -68,6 +68,20 @@ reside in process memory during parsing and are released afterward. Summary
 responses omit IPs; destination ports and metadata are still potentially
 sensitive, so only upload consented test captures.
 
+### Safe demo capture (no Wireshark or network access needed)
+
+You can generate a tiny **synthetic** classic PCAP with four fake header
+records, using the project source only:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.create_synthetic_capture
+```
+
+This writes `synthetic_guard_capture.pcap` into your current folder. Upload it
+to Capture Lab. Expect **4 supported packet headers, 2 observed flows, 0
+model predictions and no new SOC alerts**. This only checks ingestion wiring;
+it is **not** evidence of attack detection or CICFlowMeter compatibility.
+
 ### Workflow B — External feature JSON → frozen model → SOC
 
 Only use the second form for records with the **entire frozen set of 70
