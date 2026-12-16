@@ -183,7 +183,7 @@ def test_network_endpoint_rejects_bad_feature_schema(monkeypatch, tmp_path):
     class MockEngine:
         feature_names = ["a", "b"]
         def analyze(self, matrix):
-            return [{"predicted_class": "BENIGN"}]
+            return [{"predicted_class": "BENIGN", "alert": False} for _ in matrix]
 
     monkeypatch.setenv("GUARD_DEMO_API_KEY", "long-development-only-secret")
     monkeypatch.setenv("GUARD_MODEL_ROOT", str(tmp_path))
