@@ -9,6 +9,8 @@ COPY fraud_detection ./fraud_detection
 COPY rag ./rag
 COPY compliance ./compliance
 COPY ml ./ml
+COPY streaming ./streaming
+COPY configs/hybrid_risk_config_v2.json ./configs/hybrid_risk_config_v2.json
 RUN useradd --create-home --uid 10001 guard \
     && mkdir -p /app/instance \
     && chown -R guard:guard /app/instance
