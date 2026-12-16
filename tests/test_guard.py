@@ -193,7 +193,7 @@ def test_network_endpoint_rejects_bad_feature_schema(monkeypatch, tmp_path):
     assert response.status_code == 422
     valid = client.post("/api/v1/network/analyze", json={"flows": [{"a": 0.0, "b": 1.0}]}, headers={"X-Guard-Demo-Key": "long-development-only-secret"})
     assert valid.status_code == 200
-    assert valid.json()["model_status"] == "research_only"
+    assert valid.json()["model_status"] == "frozen_offline_research"
 
 def test_tree_attribution_additivity_with_synthetic_data():
     xgb = pytest.importorskip("xgboost")
@@ -297,3 +297,51 @@ def test_dashboard_has_accessible_workflow_structure():
     assert "showView" in js.text
     assert "tool-index" in js.text
 
+
+
+def test_network_schema_and_demo_key_security(monkeypatch, tmp_path):
+    from backend.services import network_service
+
+    class MockFrozen:
+        config_sha256 = "synthetic-contract"
+
+    class MockEngine:
+        feature_names = ["a", "b"]
+        frozen_fusion = MockFrozen()
+
+        def analyze(self, matrix):
+            return [{"alert": False, "risk_score": 0.1, "severity": "LOW",
+                     "reported_label": "NO_ALERT"} for _ in matrix]
+
+    monkeypatch.setenv("GUARD_DEMO_API_KEY", "local-only-strong-development-key")
+    monkeypatch.setenv("GUARD_MODEL_ROOT", str(tmp_path))
+    monkeypatch.setattr(network_service, "_ensemble_for", lambda _: MockEngine())
+    client = TestClient(app)
+    url = "/api/v1/network/schema"
+    assert client.get(url).status_code == 401
+    assert client.get(url, headers={"X-Guard-Demo-Key": "incorrect"}).status_code == 401
+    headers = {"X-Guard-Demo-Key": "local-only-strong-development-key"}
+    schema = client.get(url, headers=headers)
+    assert schema.status_code == 200
+    assert schema.json()["ordered_features"] == ["a", "b"]
+    assert schema.json()["configuration_sha256"] == "synthetic-contract"
+    response = client.post("/api/v1/network/analyze", headers=headers,
+                           json={"flows": [{"a": 0, "b": 2}]})
+    assert response.status_code == 200
+    assert response.json()["detections"][0]["alert"] is False
+    assert response.json()["fusion"] == "pinned_phase_2g_v2"
+    too_many = client.post("/api/v1/network/analyze", headers=headers,
+                           json={"flows": [{"a": 0, "b": 1}] * 11})
+    assert too_many.status_code == 422
+    wrong_feature = client.post("/api/v1/network/analyze", headers=headers,
+                                json={"flows": [{"a": 0, "z": 1}]})
+    assert wrong_feature.status_code == 422
+
+
+def test_readiness_never_claims_production(monkeypatch, tmp_path):
+    client = TestClient(app)
+    monkeypatch.setenv("GUARD_MODEL_ROOT", str(tmp_path))
+    monkeypatch.setenv("GUARD_DEMO_API_KEY", "local-only-strong-development-key")
+    status = client.get("/readiness").json()
+    assert status["network_ml"] == "configured_research_only"
+    assert status["production_ready"] is False
