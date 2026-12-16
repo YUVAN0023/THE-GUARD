@@ -18,7 +18,7 @@ app = FastAPI(
 async def research_response_headers(request, call_next):
     response = await call_next(request)
     # Reduce unintended caching of investigation details and private model evidence.
-    if request.url.path.startswith(("/api/v1/soc/", "/api/v1/network/")):
+    if request.url.path.startswith(("/api/v1/soc/", "/api/v1/network/", "/api/v1/ingestion/")):
         response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
@@ -128,6 +128,8 @@ from backend.services.network_service import router as network_router
 app.include_router(network_router)
 from backend.services.soc_service import router as soc_router
 app.include_router(soc_router)
+from backend.services.ingestion_service import router as ingestion_router
+app.include_router(ingestion_router)
 
 
 # Development-only SPA shell. Register all API routes before this fallback.
