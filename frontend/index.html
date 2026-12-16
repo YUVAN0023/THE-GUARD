@@ -152,6 +152,21 @@
               <div id="capture-feature-results" class="capture-results" role="status" aria-live="polite"><p class="soc-empty">No external feature rows submitted.</p></div>
             </section>
           </div>
+          <section class="capture-parity" aria-labelledby="capture-parity-heading">
+            <div class="pane-top"><h3 id="capture-parity-heading">04 / EXTRACTION COMPATIBILITY</h3><span>INDEPENDENT REFERENCE REQUIRED</span></div>
+            <div class="capture-parity-content">
+              <div><p class="section-eyebrow">RESEARCH RELEASE GATE</p>
+                <h2>EXTRACTION IS NOT YET VERIFIED<span>.</span></h2>
+                <p>The original CICFlowMeter version and a trusted flow-aligned reference capture have not been confirmed. Matching 70 feature names is insufficient.</p>
+                <button type="button" class="ghost-button" id="capture-compatibility-check">Inspect feature gate ↗</button>
+                <a class="capture-research-link" href="https://github.com/YUVAN0023/THE-GUARD/blob/main/docs/phase4b-cicflowmeter-compatibility.md" target="_blank" rel="noopener noreferrer">Read the Phase 4B source and parity protocol ↗</a>
+              </div>
+              <div id="capture-compatibility-result" role="status" aria-live="polite" class="capture-parity-status">
+                <strong>BLOCKED / RAW PCAP ML</strong>
+                <span>70 frozen fields defined. No independently verified 70-feature extraction from a raw capture.</span>
+              </div>
+            </div>
+          </section>
           <p class="research-notice"><span aria-hidden="true">ⓘ</span> Authorized offline research only. No OS packet capture, background network monitoring, or prediction from incomplete PCAP feature vectors.</p>
         </div>
       </section>
