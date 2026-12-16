@@ -233,3 +233,32 @@ def test_manifest_role_and_type_validation(tmp_path):
         manifest.write_text(json.dumps({**original, **change}))
         with pytest.raises(ParityInputError):
             evaluate_attested_pair(**params)
+
+
+def test_feature_inventory_covers_exact_frozen_order_without_claiming_parity():
+    from streaming.feature_inventory import GROUPS, feature_inventory
+    items = feature_inventory(ROOT)
+    assert len(items) == 70
+    assert [item["name"] for item in items] == FEATURES
+    assert sum(len(group) for group in GROUPS.values()) == 70
+    assert all(item["semantic_parity_status"] == "UNVERIFIED" for item in items)
+    assert not any(item["header_only_inspector_verified_for_model"] for item in items)
+    assert items[0]["name"] == "Destination Port"
+    duplicate = next(item for item in items if item["name"] == "Fwd Header Length.1")
+    assert "duplicate" in duplicate["semantic_warning"].lower()
+    assert next(item for item in items if item["name"] == "CWE Flag Count")["source_aliases_reviewed"] == ["CWR Flag Count"]
+
+
+def test_attested_pair_same_binary_is_not_independent(tmp_path):
+    params = build_attested_case(tmp_path)
+    path = params["candidate_binary_path"]
+    manifest = params["candidate_manifest_path"]
+    path.write_bytes(params["reference_binary_path"].read_bytes())
+    payload = json.loads(manifest.read_text())
+    payload["binary_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+    manifest.write_text(json.dumps(payload))
+    report = evaluate_attested_pair(**params)
+    assert report["numeric_comparison_passed"]
+    assert report["different_binary_observed"] is False
+    assert report["sufficient_trusted_parity_cases"] is False
+    assert report["raw_pcap_inference_authorized"] is False
