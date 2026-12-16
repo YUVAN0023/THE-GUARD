@@ -67,6 +67,7 @@ class GuardNetworkEnsemble:
     autoencoder_scaler: object
     isolation_threshold: float
     autoencoder_threshold: float
+    frozen_fusion: object | None = None
 
     def analyze(self, features) -> list[dict]:
         """Evaluate ordered feature matrix; no output is a calibrated probability."""
@@ -85,11 +86,13 @@ class GuardNetworkEnsemble:
         named = pd.DataFrame(matrix, columns=self.feature_names)
         booster_names = self.xgb_model.get_booster().feature_names if hasattr(self.xgb_model, "get_booster") else None
         classifier_input = named if booster_names is not None else matrix
-        probabilities = np.asarray(self.xgb_model.predict_proba(classifier_input), dtype=np.float64)
+        # Preserve the original float32 classifier outputs for frozen fusion.
+        probabilities = np.asarray(self.xgb_model.predict_proba(classifier_input))
         if probabilities.shape != (len(matrix), len(self.label_names)) or not np.isfinite(probabilities).all():
             raise ValueError("Classifier output dimension or finiteness mismatch")
         benign_index = self.label_names.index("BENIGN")
         classes = np.argmax(probabilities, axis=1)
+        attack_scores = 1 - probabilities[:, benign_index]
         if_input = named if hasattr(self.isolation_model, "feature_names_in_") else matrix
         if_scores = -np.asarray(self.isolation_model.score_samples(if_input), dtype=np.float64)
         # IMPORTANT: Phase 2E used RobustScaler then signed_log1p.
@@ -103,10 +106,16 @@ class GuardNetworkEnsemble:
             raise ValueError("Anomaly model output length mismatch")
         if not np.isfinite(if_scores).all() or not np.isfinite(ae_scores).all():
             raise ValueError("Non-finite anomaly score detected")
-        return [
+        if self.frozen_fusion is not None:
+            frozen = self.frozen_fusion
+            if list(frozen.feature_names) != self.feature_names or list(frozen.class_names) != self.label_names:
+                raise ValueError("Frozen schema differs from trained artifacts")
+            risks, if_percentiles, ae_percentiles = frozen.score(attack_scores, if_scores, ae_scores)
+            alerts, indices, severities = frozen.decisions(risks)
+        results = [
             {
                 "predicted_class": self.label_names[int(classes[i])],
-                "xgboost_attack_score": float(1 - probabilities[i, benign_index]),
+                "xgboost_attack_score": float(attack_scores[i]),
                 "isolation_score": float(if_scores[i]),
                 "isolation_flag": bool(if_scores[i] > self.isolation_threshold),
                 "autoencoder_error": float(ae_scores[i]),
@@ -115,15 +124,36 @@ class GuardNetworkEnsemble:
             }
             for i in range(len(matrix))
         ]
+        if self.frozen_fusion is not None:
+            for idx, row in enumerate(results):
+                predicted = self.label_names[int(classes[idx])]
+                row.update({
+                    "alert": bool(alerts[idx]),
+                    "risk_score": float(risks[idx]),
+                    "risk_index": float(indices[idx]),
+                    "severity": str(severities[idx]),
+                    "reported_label": predicted if alerts[idx] and predicted != "BENIGN" else ("UNKNOWN_ANOMALY" if alerts[idx] else "NO_ALERT"),
+                    "isolation_percentile": float(if_percentiles[idx]),
+                    "autoencoder_percentile": float(ae_percentiles[idx]),
+                    "frozen_threshold": self.frozen_fusion.threshold,
+                    "fusion_weights": {"xgboost": 0.95, "autoencoder": 0.05, "isolation_forest": 0.0},
+                    "configuration_sha256": self.frozen_fusion.config_sha256,
+                    "note": "Frozen Phase 2G offline research fusion; not a calibrated probability or live IDS",
+                })
+        return results
 
 
-def load_ensemble(project_root: str | Path) -> GuardNetworkEnsemble:
+def load_ensemble(project_root: str | Path, *, require_frozen: bool = False) -> GuardNetworkEnsemble:
     """Load only locally trusted artifacts. Does not access held-out test data."""
     import joblib
     import torch
     import xgboost as xgb
 
     root = Path(project_root)
+    frozen = None
+    if require_frozen:
+        from ml.risk_engine.frozen_inference import load_frozen_network_fusion
+        frozen = load_frozen_network_fusion(root)
     with (root / "configs/feature_config.json").open(encoding="utf-8") as fh:
         config = json.load(fh)
     feature_names = config["selected_features"]
@@ -162,5 +192,7 @@ def load_ensemble(project_root: str | Path) -> GuardNetworkEnsemble:
         isolation_threshold = float(json.load(fh)["threshold"])
     with (root / "configs/autoencoder_threshold.json").open(encoding="utf-8") as fh:
         autoencoder_threshold = float(json.load(fh)["threshold"])
+    if frozen is not None and (tuple(feature_names) != frozen.feature_names or tuple(labels) != frozen.class_names):
+        raise ValueError("Frozen feature or class order mismatch")
     return GuardNetworkEnsemble(feature_names, labels, xgb_model, if_features, model, scaler,
-                                isolation_threshold, autoencoder_threshold)
+                                isolation_threshold, autoencoder_threshold, frozen)
