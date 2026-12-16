@@ -246,3 +246,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 @media(max-width:1250px){.soc-filter-form{grid-template-columns:repeat(2,minmax(0,1fr))}.soc-filter-form button{width:100%}}
 @media(max-width:1000px){.soc-toolbar{grid-template-columns:1fr}.soc-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.soc-stat:nth-child(3){border-right:0}.soc-stat:nth-child(-n+3){border-bottom:1px solid #434d3d}.soc-body{grid-template-columns:1fr}.soc-investigation{border-left:0;border-top:1px solid #435040;padding:32px 0 0}}
 @media(max-width:600px){.soc-main{padding-left:16px;padding-right:16px}.soc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.soc-stat:nth-child(3){border-right:1px solid #434d3d}.soc-stat:nth-child(even){border-right:0}.soc-stat:nth-child(4){border-bottom:1px solid #434d3d}.soc-stat:last-child{border-right:0}.soc-filter-form{grid-template-columns:1fr}.soc-key-buttons{flex-direction:column}.soc-alert-meta small{font-size:9px}.soc-pagination button{padding:9px}.soc-title-period{color:var(--lime)}}
+
+
+/* Keep all six tools accessible on narrow screens without overlapping labels. */
+@media(max-width:760px){
+  .global-nav{justify-content:flex-start;gap:20px;overflow-x:auto;overscroll-behavior-x:contain;padding:0 18px;scrollbar-width:thin}
+  .global-nav .nav-link{flex:none;white-space:nowrap}
+}
