@@ -63,3 +63,7 @@ build/
 #Operating system
 .DS_Store
 Thumbs.db
+# Private packet captures are never source-control or image artifacts
+*.pcap
+*.pcapng
+*.cap
