@@ -219,3 +219,37 @@ def test_documented_synthetic_capture_fixture_is_parsable():
     assert parsed["model_inference_permitted"] is False
     assert parsed["flow_summaries"][0]["forward_packets_observed"] == 2
     assert parsed["flow_summaries"][0]["backward_packets_observed"] == 1
+
+
+def test_frozen_feature_parity_audit_is_numeric_only_and_fail_closed():
+    from pathlib import Path
+    from streaming.parity import compare_feature_batches, frozen_feature_names, ParityInputError
+    features = frozen_feature_names(Path(__file__).resolve().parents[1])
+    assert len(features) == 70
+    first = {name: float(i) for i, name in enumerate(features)}
+    reference = {"flows": [first, first]}
+    matched = compare_feature_batches(reference, reference, features)
+    assert matched["numeric_comparison_passed"] is True
+    assert matched["values_compared"] == 140
+    assert matched["raw_pcap_inference_authorized"] is False
+    assert "BLOCKED" in matched["release_gate"]
+
+    broken = {"flows": [dict(first), dict(first)]}
+    broken["flows"][1][features[1]] += 2.0
+    result = compare_feature_batches(reference, broken, features)
+    assert result["numeric_comparison_passed"] is False
+    assert result["features_with_mismatches"] == 1
+    assert result["mismatch_counts_by_feature"][features[1]] == 1
+    assert result["first_20_mismatches"][0]["row_index"] == 1
+    assert result["raw_pcap_inference_authorized"] is False
+
+    with pytest.raises(ParityInputError, match="row counts"):
+        compare_feature_batches(reference, {"flows": [first]}, features)
+    with pytest.raises(ParityInputError, match="wrong feature"):
+        compare_feature_batches(reference, {"flows": [{}, {}]}, features)
+    with pytest.raises(ParityInputError, match="finite"):
+        bad = dict(first)
+        bad[features[0]] = True
+        compare_feature_batches(reference, {"flows": [bad, first]}, features)
+    with pytest.raises(ParityInputError, match="tolerance"):
+        compare_feature_batches(reference, reference, features, rel_tol=-1)
