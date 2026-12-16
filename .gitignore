@@ -23,6 +23,13 @@ data/processed/*
 models/*
 !models/.gitkeep
 
+#Untracked model references, metrics and local model bundles
+metrics/
+*.joblib
+*.ubj
+*.pt
+*_frozen_model*.zip
+
 #Logs and reports
 logs/*
 reports/*
