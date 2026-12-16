@@ -27,6 +27,7 @@ The repository now contains a **local-only demonstration** of:
 - **Phase 3 research model integration:** Frozen 2G hybrid scores, alert decisions, and risk index are available from the authenticated local API when trusted model assets are explicitly installed. Preserves model feature order, float32 scores and the evaluated config hashes.
 - Risk fusion utilities, multiclass XGBoost TreeSHAP margin attribution utilities, and a leakage audit scaffold.
 - **Network analysis UI** with one-click navigation, JSON upload, authenticated 70-feature schema and genuine model outputs (no live packet capture). Disabled until configured; the other research tools remain available.
+- **Phase 3B SOC:** SQLite-backed local alert history for model-positive detections, severity and status filters, timestamped analyst decisions, and human-reviewed draft incident reports. [Usage and limits](docs/phase3b-soc.md).
 - Automated tests via GitHub Actions, with heavier ML tests skipped when optional packages are absent.
 
 ### Quick start
@@ -54,6 +55,19 @@ Install `requirements-model.txt`, then set `GUARD_MODEL_ROOT` and a long
 and upload JSON with 1–10 feature-extracted network flows. All 70 named features
 are required. See [model setup and provenance](docs/ml-integration.md) for
 commands and caveats. No raw-PCAP parser or live monitoring is included.
+
+### Phase 3B — SOC alert investigations
+
+Open [the local SOC workspace](http://127.0.0.1:8000/#soc) using the same
+development key as Network Analysis. **Only flagged detections** are persisted.
+The default local SQLite file is `instance/guard_alerts.sqlite3`; override with
+`GUARD_DB_PATH` if needed. The database, analyst notes and model files must not
+be committed to Git or exposed publicly.
+
+Each saved alert has a searchable investigation history, analyst status and
+timestamped notes; selected alerts can produce **unsubmitted** incident-report
+drafts. No real-time packet ingestion or user authentication system exists.
+See [the Phase 3B guide](docs/phase3b-soc.md).
 
 ## Planned platform components
 
