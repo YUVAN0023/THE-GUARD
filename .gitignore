@@ -30,6 +30,14 @@ metrics/
 *.pt
 *_frozen_model*.zip
 
+#Local SOC evidence database and sidecar files
+instance/
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-shm
+*.db-wal
+
 #Logs and reports
 logs/*
 reports/*
