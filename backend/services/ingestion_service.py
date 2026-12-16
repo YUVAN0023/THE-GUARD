@@ -13,7 +13,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException, Request, status
-from pydantic import BaseModel, Field, model_validator
+from pydantic import Field, StrictBool, model_validator
 
 from backend.security import require_demo_key
 from backend.services.network_service import NetworkRequest, analyze_network
@@ -102,7 +102,7 @@ def ingestion_job(job_id: UUID, x_guard_demo_key: Annotated[str | None, Header()
 class ExternalFeatureBatch(NetworkRequest):
     """Requires explicit provenance acknowledgement; this does not prove parity."""
 
-    acknowledged_external_feature_provenance: bool = Field(
+    acknowledged_external_feature_provenance: StrictBool = Field(
         description="You confirm these 70 features came from an external extractor; compatibility is not validated by THE GUARD."
     )
 
