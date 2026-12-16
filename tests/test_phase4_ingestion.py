@@ -266,3 +266,18 @@ def test_frozen_feature_parity_audit_is_numeric_only_and_fail_closed():
     assert overflow["numeric_comparison_passed"] is False
     assert overflow["maximum_abs_difference_by_feature"][features[0]] is None
     json.dumps(overflow, allow_nan=False)
+
+
+def test_authenticated_phase4b_gate_is_explicitly_blocked(client):
+    response = client.get(INGESTION + "/compatibility", headers=HEADERS)
+    assert response.status_code == 200, response.text
+    gate = response.json()
+    assert gate["status"] == "BLOCKED_UNVERIFIED_EXTRACTOR_PARITY"
+    assert gate["features_inventoried"] == 70
+    assert gate["features_semantically_verified"] == 0
+    assert gate["independent_reference_cases_verified"] == 0
+    assert gate["raw_pcap_inference_authorized"] is False
+    assert gate["compatibility_scoring_enabled"] is False
+    assert len(gate["feature_inventory"]) == 70
+    assert all(r["semantic_parity_status"] == "UNVERIFIED" for r in gate["feature_inventory"])
+    assert client.get(INGESTION + "/compatibility").status_code == 401
