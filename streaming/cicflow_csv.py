@@ -49,7 +49,15 @@ METADATA = {
 
 
 def _index_column(header: list[str], possible: tuple[str, ...], label: str) -> int:
-    matches = [i for i, name in enumerate(header) if name in possible]
+    # Exact canonical spelling wins over an alias, but duplicate copies of
+    # the same canonical name still fail. This matters for historical CSVs
+    # with *both* metadata "Dst Port" and model feature "Destination Port".
+    exact = [i for i, name in enumerate(header) if name == possible[0]]
+    if len(exact) == 1:
+        return exact[0]
+    if len(exact) > 1:
+        raise ParityInputError(f"Duplicate canonical '{label}' columns")
+    matches = [i for i, name in enumerate(header) if name in possible[1:]]
     if len(matches) != 1:
         raise ParityInputError(f"Expected one unambiguous '{label}' column, found {len(matches)}")
     return matches[0]
