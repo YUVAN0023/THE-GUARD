@@ -276,13 +276,17 @@ def test_dashboard_has_accessible_workflow_structure():
         'id="soc-filters"', 'id="soc-key"', 'id="soc-list"',
         'id="soc-investigation-form"', 'id="soc-report"',
         'id="soc-status-filter"', 'id="soc-severity-filter"',
+        'id="capture-form"', 'id="capture-file"', 'id="capture-start"',
+        'id="capture-progress"', 'id="capture-stage"', 'id="capture-results"',
+        'id="capture-features-form"', 'id="capture-features-file"',
+        'id="capture-features-ack"', 'id="capture-feature-results"',
         'id="fraud-form"', 'id="intelligence-form"', 'id="incident-form"',
         'id="api-status"', 'id="health-metric"', 'id="ml-metric"',
         'id="api-indicator"', 'id="today-label"',
         'id="fraud-result"', 'id="intel-results"', 'id="incident-result"',
         'href="/docs"', 'data-panel="overview"', 'data-panel="fraud"',
         'data-panel="intelligence"', 'data-panel="incident"', 'data-panel="network"',
-        'data-panel="soc"',
+        'data-panel="soc"', 'data-panel="ingestion"',
     ):
         assert marker in page
     assert "THE GUARD" in page
@@ -290,6 +294,7 @@ def test_dashboard_has_accessible_workflow_structure():
     assert 'class="hero-visual"' in page
     assert 'href="#network"' in page
     assert 'href="#soc"' in page
+    assert 'href="#ingestion"' in page
     assert 'href="#fraud"' in page
     assert 'href="#intelligence"' in page
     assert 'href="#incident"' in page
@@ -299,6 +304,7 @@ def test_dashboard_has_accessible_workflow_structure():
     assert ".entry-grid" in css.text
     assert ".network-detection" in css.text
     assert ".soc-alert-row" in css.text
+    assert ".capture-progress-area" in css.text
     assert "@media(prefers-reduced-motion:reduce)" in css.text
     assert "prefers-reduced-motion" in css.text
     js = client.get("/app.js")
@@ -310,6 +316,9 @@ def test_dashboard_has_accessible_workflow_structure():
     assert "networkRequest" in js.text
     assert "refreshSoc" in js.text
     assert "openSocAlert" in js.text
+    assert "captureRequest" in js.text
+    assert "model_inference_permitted" in js.text
+    assert "renderCaptureSummary" in js.text
 
 
 
