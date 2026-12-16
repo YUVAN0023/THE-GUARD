@@ -152,6 +152,28 @@ parity study**. For every frozen feature, validate:
 6. Add backpressure, durable job state, retention controls, per-user
    authentication and rate limits before any non-local deployment.
 
+### Reproducible numerical parity audit scaffold
+
+When two independent tools have produced complete, **manually aligned**
+70-feature records from the same consented capture, use:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.audit_feature_parity `
+  --reference "C:\\path\\reference_features.json" `
+  --candidate "C:\\path\\candidate_features.json"
+```
+
+The command checks the SHA-256-pinned schema, rejects nonnumeric/missing
+values, compares every aligned feature with explicit tolerances and prints a
+per-feature mismatch report. It exits with a nonzero status on mismatch.
+
+**Even an exact numeric match cannot unlock raw-PCAP inference:** the report
+always returns `raw_pcap_inference_authorized: false`. You must separately
+document capture-to-flow mapping, endpoint/direction decisions, inactivity
+timeouts, edge cases, the original extractor implementation and external
+generalization. Do **not** reuse the previously consumed Phase 2G final test
+to approve a new extractor.
+
 This project is an offline research tool. It does not detect attacks on your
 actual network automatically, block connections, capture packets, submit
 incidents or make production-security guarantees.
