@@ -271,17 +271,20 @@ def test_dashboard_has_accessible_workflow_structure():
     client = TestClient(app)
     page = client.get("/").text
     for marker in (
+        'id="network-form"', 'id="network-schema-button"', 'id="network-template-button"',
+        'id="network-result"', 'id="network-json"', 'id="network-file"',
         'id="fraud-form"', 'id="intelligence-form"', 'id="incident-form"',
         'id="api-status"', 'id="health-metric"', 'id="ml-metric"',
         'id="api-indicator"', 'id="today-label"',
         'id="fraud-result"', 'id="intel-results"', 'id="incident-result"',
         'href="/docs"', 'data-panel="overview"', 'data-panel="fraud"',
-        'data-panel="intelligence"', 'data-panel="incident"',
+        'data-panel="intelligence"', 'data-panel="incident"', 'data-panel="network"',
     ):
         assert marker in page
     assert "THE GUARD" in page
     assert 'id="tool-index"' in page
     assert 'class="hero-visual"' in page
+    assert 'href="#network"' in page
     assert 'href="#fraud"' in page
     assert 'href="#intelligence"' in page
     assert 'href="#incident"' in page
@@ -289,6 +292,7 @@ def test_dashboard_has_accessible_workflow_structure():
     assert css.status_code == 200
     assert ".hero-visual" in css.text
     assert ".entry-grid" in css.text
+    assert ".network-detection" in css.text
     assert "@media(prefers-reduced-motion:reduce)" in css.text
     assert "prefers-reduced-motion" in css.text
     js = client.get("/app.js")
@@ -296,6 +300,8 @@ def test_dashboard_has_accessible_workflow_structure():
     assert "hashchange" in js.text
     assert "showView" in js.text
     assert "tool-index" in js.text
+    assert "loadNetworkSchema" in js.text
+    assert "networkRequest" in js.text
 
 
 
