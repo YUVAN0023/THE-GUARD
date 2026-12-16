@@ -280,6 +280,7 @@ def test_dashboard_has_accessible_workflow_structure():
         'id="capture-progress"', 'id="capture-stage"', 'id="capture-results"',
         'id="capture-features-form"', 'id="capture-features-file"',
         'id="capture-features-ack"', 'id="capture-feature-results"',
+        'id="capture-compatibility-check"', 'id="capture-compatibility-result"',
         'id="fraud-form"', 'id="intelligence-form"', 'id="incident-form"',
         'id="api-status"', 'id="health-metric"', 'id="ml-metric"',
         'id="api-indicator"', 'id="today-label"',
@@ -305,6 +306,7 @@ def test_dashboard_has_accessible_workflow_structure():
     assert ".network-detection" in css.text
     assert ".soc-alert-row" in css.text
     assert ".capture-progress-area" in css.text
+    assert ".capture-parity-status" in css.text
     assert "@media(prefers-reduced-motion:reduce)" in css.text
     assert "prefers-reduced-motion" in css.text
     js = client.get("/app.js")
@@ -319,6 +321,7 @@ def test_dashboard_has_accessible_workflow_structure():
     assert "captureRequest" in js.text
     assert "model_inference_permitted" in js.text
     assert "renderCaptureSummary" in js.text
+    assert "/api/v1/ingestion/compatibility" in js.text
 
 
 
