@@ -208,3 +208,14 @@ def test_external_feature_bridge_uses_real_detector_path_and_soc(client, monkeyp
     payload["acknowledged_external_feature_provenance"] = True
     payload["flows"] = [{"a": True, "b": 2}]
     assert client.post(INGESTION + "/features", json=payload, headers=HEADERS).status_code == 422
+
+
+def test_documented_synthetic_capture_fixture_is_parsable():
+    from scripts.create_synthetic_capture import synthetic_pcap
+    parsed = inspect_classic_pcap(synthetic_pcap())
+    assert parsed["packets_seen"] == 4
+    assert parsed["packets_supported"] == 4
+    assert parsed["distinct_observed_flows"] == 2
+    assert parsed["model_inference_permitted"] is False
+    assert parsed["flow_summaries"][0]["forward_packets_observed"] == 2
+    assert parsed["flow_summaries"][0]["backward_packets_observed"] == 1
