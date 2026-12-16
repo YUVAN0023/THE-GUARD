@@ -81,6 +81,16 @@ Write-Host "Paste this key into the Network Analysis page:" $env:GUARD_DEMO_API_
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
+Before starting the server, you can optionally smoke-test the original trusted
+checkpoints in the same terminal:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.verify_frozen_model_bundle $env:GUARD_MODEL_ROOT
+```
+
+This validates artifact digests and executes the models on a **synthetic zero
+row** (not meaningful traffic). The command does not open the test dataset.
+
 Open <http://127.0.0.1:8000/#network>. Enter the same local key, click
 **Check model & schema**, then upload/paste a JSON file with 1–10 records
 containing all 70 named features.
