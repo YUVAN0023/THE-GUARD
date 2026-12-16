@@ -336,6 +336,10 @@ def test_network_schema_and_demo_key_security(monkeypatch, tmp_path):
     wrong_feature = client.post("/api/v1/network/analyze", headers=headers,
                                 json={"flows": [{"a": 0, "z": 1}]})
     assert wrong_feature.status_code == 422
+    for bad in (True, "1.0"):
+        invalid = client.post("/api/v1/network/analyze", headers=headers,
+                              json={"flows": [{"a": bad, "b": 1}]})
+        assert invalid.status_code == 422, "Coerced feature types must be rejected"
 
 
 def test_readiness_never_claims_production(monkeypatch, tmp_path):
