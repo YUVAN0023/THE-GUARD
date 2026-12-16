@@ -205,6 +205,8 @@ def test_external_feature_bridge_uses_real_detector_path_and_soc(client, monkeyp
     assert client.get("/api/v1/soc/stats", headers=HEADERS).json()["total"] == 1
     payload["acknowledged_external_feature_provenance"] = False
     assert client.post(INGESTION + "/features", json=payload, headers=HEADERS).status_code == 422
+    payload["acknowledged_external_feature_provenance"] = 1
+    assert client.post(INGESTION + "/features", json=payload, headers=HEADERS).status_code == 422
     payload["acknowledged_external_feature_provenance"] = True
     payload["flows"] = [{"a": True, "b": 2}]
     assert client.post(INGESTION + "/features", json=payload, headers=HEADERS).status_code == 422
