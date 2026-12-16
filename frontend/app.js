@@ -8,7 +8,11 @@ const element = (tag, text, className) => {
   return node;
 };
 
-const VIEWS = ['overview', 'network', 'fraud', 'intelligence', 'incident'];
+const VIEWS = ['overview', 'network', 'soc', 'fraud', 'intelligence', 'incident'];
+let socPendingId = null;
+let socCurrentId = null;
+let socOffset = 0;
+const SOC_PAGE_SIZE = 25;
 
 function showView() {
   const requested = decodeURIComponent(location.hash.replace(/^#/, ''));
@@ -23,10 +27,14 @@ function showView() {
     else link.removeAttribute('aria-current');
   });
   const labels = {
-    overview: 'Overview', network: 'Network analysis', fraud: 'Transaction assessment',
+    overview: 'Overview', network: 'Network analysis', soc: 'Security operations', fraud: 'Transaction assessment',
     intelligence: 'Threat intelligence', incident: 'Incident reports'
   };
   document.title = labels[current] + ' · THE GUARD';
+  if (current === 'soc') {
+    if (!byId('soc-key').value && byId('network-key').value) byId('soc-key').value = byId('network-key').value;
+    if (byId('soc-key').value) refreshSoc().catch(() => {});
+  }
   if (requested === 'tool-index') {
     document.getElementById('tool-index')?.scrollIntoView({behavior: 'instant', block: 'start'});
   } else {
@@ -199,12 +207,201 @@ byId('network-form').addEventListener('submit', async (event) => {
       const detail = element('small', '95% XGBoost · 5% Autoencoder · 0% Isolation Forest');
       card.classList.toggle('alert', Boolean(result.alert));
       card.append(heading, label, risk, evidence, detail);
+      const savedId = response.saved_alert_ids?.[i];
+      if (savedId) {
+        const link = element('a', 'Open saved SOC alert ↗', 'soc-open-link');
+        link.href = '#soc';
+        link.addEventListener('click', () => { socPendingId = savedId; });
+        card.append(link);
+      }
       list.append(card);
     }
     output.replaceChildren(list, element('p', response.notice, 'network-disclaimer'));
   } catch (error) {
     output.textContent = 'Network analysis unavailable: ' + error.message;
   }
+});
+
+// Phase 3B: intentionally manual-refresh local SQLite SOC, not fabricated live telemetry.
+function socKey() {
+  const secret = byId('soc-key').value.trim() || byId('network-key').value.trim();
+  if (secret.length < 16) throw new Error('Enter the local development key before opening alert history.');
+  return secret;
+}
+async function socRequest(path, method = 'GET', payload = null) {
+  const options = {method, headers: {'X-Guard-Demo-Key': socKey()}};
+  if (payload !== null) {
+    options.headers['Content-Type'] = 'application/json';
+    options.body = JSON.stringify(payload);
+  }
+  let response;
+  try { response = await fetch(path, options); }
+  catch { throw new Error('Cannot reach the local SOC API. Restart THE GUARD on localhost.'); }
+  let body;
+  try { body = await response.json(); }
+  catch { throw new Error('SOC API returned an invalid response.'); }
+  if (!response.ok) {
+    const detail = body.detail;
+    throw new Error(typeof detail === 'string' ? detail :
+      Array.isArray(detail) ? detail[0]?.msg || 'Invalid SOC request.' :
+      'SOC request failed (HTTP ' + response.status + ').');
+  }
+  return body;
+}
+function shortTime(iso) {
+  const date = new Date(iso);
+  return Number.isFinite(date.getTime()) ? date.toLocaleString() : 'Unknown time';
+}
+function setSocMessage(message) {
+  byId('soc-message').textContent = message;
+}
+function applySocStats(result) {
+  byId('soc-total').textContent = result.total.toLocaleString();
+  byId('soc-new').textContent = result.by_status.NEW.toLocaleString();
+  byId('soc-investigating').textContent = result.by_status.INVESTIGATING.toLocaleString();
+  byId('soc-resolved').textContent = result.by_status.RESOLVED.toLocaleString();
+  byId('soc-false-positive').textContent = result.by_status.FALSE_POSITIVE.toLocaleString();
+}
+function renderSocList(result) {
+  const list = byId('soc-list');
+  const entries = result.items || [];
+  const fragment = document.createDocumentFragment();
+  for (const alert of entries) {
+    const button = element('button', '', 'soc-alert-row');
+    button.type = 'button';
+    if (alert.id === socCurrentId) button.classList.add('selected');
+    const main = element('span', '', 'soc-alert-main');
+    const severity = element('span', alert.severity, 'soc-severity ' + alert.severity.toLowerCase());
+    const label = element('strong', alert.reported_label);
+    const id = element('small', '#' + alert.id.slice(0, 8) + ' · Risk ' + alert.risk_index.toFixed(1) + '/100');
+    main.append(severity, label, id);
+    const aside = element('span', '', 'soc-alert-meta');
+    aside.append(element('strong', alert.status.replaceAll('_', ' ')),
+                 element('small', shortTime(alert.created_at)));
+    button.append(main, aside);
+    button.addEventListener('click', () => {
+      openSocAlert(alert.id).catch((err) => setSocMessage('Could not load alert: ' + err.message));
+    });
+    fragment.append(button);
+  }
+  if (entries.length === 0) fragment.append(element('p', 'No saved alerts match these filters. Only model-positive results are stored.', 'soc-empty'));
+  list.replaceChildren(fragment);
+  const from = result.total ? result.offset + 1 : 0;
+  const to = Math.min(result.total, result.offset + entries.length);
+  byId('soc-range').textContent = from + '–' + to + ' of ' + result.total;
+  byId('soc-prev').disabled = result.offset === 0;
+  byId('soc-next').disabled = result.offset + result.limit >= result.total;
+}
+async function refreshSoc() {
+  setSocMessage('Loading local alert history…');
+  const query = new URLSearchParams({limit: String(SOC_PAGE_SIZE), offset: String(socOffset)});
+  const status = byId('soc-status-filter').value;
+  const severity = byId('soc-severity-filter').value;
+  const search = byId('soc-search').value.trim();
+  if (status) query.set('status', status);
+  if (severity) query.set('severity', severity);
+  if (search) query.set('q', search);
+  try {
+    const [stats, alerts] = await Promise.all([
+      socRequest('/api/v1/soc/stats'),
+      socRequest('/api/v1/soc/alerts?' + query.toString())
+    ]);
+    applySocStats(stats);
+    renderSocList(alerts);
+    setSocMessage('Local history loaded · ' + stats.total + ' model-positive alerts recorded. No live monitoring.');
+    if (socPendingId) {
+      const id = socPendingId;
+      socPendingId = null;
+      await openSocAlert(id);
+    }
+  } catch (error) {
+    setSocMessage('Cannot load SOC: ' + error.message);
+    throw error;
+  }
+}
+async function openSocAlert(id) {
+  const record = await socRequest('/api/v1/soc/alerts/' + encodeURIComponent(id));
+  socCurrentId = record.id;
+  byId('soc-investigation-form').hidden = false;
+  byId('soc-edit-status').value = record.status;
+  byId('soc-edit-note').value = record.analyst_note || '';
+  const detail = byId('soc-details');
+  const heading = element('strong', record.reported_label + ' · ' + record.severity, 'soc-detail-title');
+  const source = element('p', 'Saved ' + shortTime(record.created_at) + ' · ' + record.source);
+  const score = element('p', 'Risk ' + record.risk_index.toFixed(2) +
+    '/100 · Frozen score ' + record.risk_score.toFixed(6));
+  const explanation = element('p', 'XGBoost: ' + record.predicted_class +
+    ' · XGBoost attack score ' + record.xgboost_attack_score.toFixed(6));
+  const anomaly = element('p', 'AE percentile ' + record.autoencoder_percentile.toFixed(6) +
+    ' · IF percentile ' + record.isolation_percentile.toFixed(6));
+  const identity = element('small', 'Alert ' + record.id +
+    ' · Model fingerprint ' + record.configuration_sha256.slice(0, 16) + '…');
+  const timeline = element('ol', '', 'soc-event-list');
+  for (const event of record.events) {
+    const line = element('li');
+    line.append(element('strong', event.action.replaceAll('_', ' ') +
+      ' · ' + shortTime(event.occurred_at)), element('small',
+      event.previous_status ? event.previous_status + ' → ' + event.new_status : event.new_status));
+    if (event.note) line.append(element('p', event.note));
+    timeline.append(line);
+  }
+  detail.replaceChildren(heading, source, score, explanation, anomaly, identity,
+    element('h4', 'Activity timeline'), timeline);
+  byId('soc-report').replaceChildren();
+  document.querySelectorAll('.soc-alert-row').forEach((button) => {
+    button.classList.toggle('selected', button.textContent?.includes(record.id.slice(0, 8)));
+  });
+}
+byId('soc-use-network-key').addEventListener('click', () => {
+  byId('soc-key').value = byId('network-key').value;
+  setSocMessage(byId('soc-key').value ? 'Using the same local demo key as Network Analysis.' :
+    'No network key entered yet. Enter your local key here.');
+});
+byId('soc-refresh').addEventListener('click', () => refreshSoc().catch(() => {}));
+byId('soc-filters').addEventListener('submit', (event) => {
+  event.preventDefault();
+  socOffset = 0;
+  refreshSoc().catch(() => {});
+});
+byId('soc-prev').addEventListener('click', () => {
+  socOffset = Math.max(0, socOffset - SOC_PAGE_SIZE);
+  refreshSoc().catch(() => {});
+});
+byId('soc-next').addEventListener('click', () => {
+  socOffset += SOC_PAGE_SIZE;
+  refreshSoc().catch(() => {});
+});
+byId('soc-investigation-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!socCurrentId) return;
+  setSocMessage('Saving investigation decision…');
+  try {
+    await socRequest('/api/v1/soc/alerts/' + encodeURIComponent(socCurrentId), 'PATCH', {
+      status: byId('soc-edit-status').value, note: byId('soc-edit-note').value.trim()
+    });
+    await refreshSoc();
+    await openSocAlert(socCurrentId);
+    setSocMessage('Investigation saved with a timestamped activity event.');
+  } catch (error) { setSocMessage('Could not save investigation: ' + error.message); }
+});
+byId('soc-draft').addEventListener('click', async () => {
+  if (!socCurrentId) return;
+  const output = byId('soc-report');
+  output.textContent = 'Preparing an internal incident draft…';
+  try {
+    const result = await socRequest(
+      '/api/v1/soc/alerts/' + encodeURIComponent(socCurrentId) + '/draft', 'POST'
+    );
+    const text = JSON.stringify(result.draft, null, 2);
+    const copy = element('button', 'Copy incident draft', 'ghost-button');
+    copy.type = 'button';
+    copy.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(text); copy.textContent = 'Draft copied'; }
+      catch { copy.textContent = 'Clipboard unavailable'; }
+    });
+    output.replaceChildren(element('h4', 'Unsubmitted incident draft'),
+      element('p', result.warning), element('pre', text), copy);
+  } catch (error) { output.textContent = 'Draft unavailable: ' + error.message; }
 });
 
 byId('fraud-form').addEventListener('submit', async (event) => {
