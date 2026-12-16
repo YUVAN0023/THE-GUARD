@@ -46,7 +46,7 @@ def test_frozen_fusion_preserves_float32_and_strict_boundary():
     np.testing.assert_array_equal(score, .95*xgb + .05*expected_a)
     alerts, indices, severity = f.decisions(score)
     assert alerts.tolist() == [False, False, True]
-    assert list(severity) == ["LOW", "MEDIUM", "HIGH"] or len(severity) == 3
+    assert list(severity) == ["LOW", "MEDIUM", "HIGH"]
     assert (indices >= 0).all() and (indices <= 100).all()
     assert not f.decisions([f.threshold])[0][0], "Strict >, not >="
     with pytest.raises(ValueError, match="float32"):
