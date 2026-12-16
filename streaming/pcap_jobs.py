@@ -48,7 +48,17 @@ def create_job(payload: bytes) -> dict:
         with _lock:
             _sweep(now)
             if len(_registry) >= MAX_JOBS:
-                raise RuntimeError("Too many recent jobs; try later")
+                # Retain active work; evict only the oldest completed/failed
+                # summary so repeated local inspections remain usable.
+                finished = [
+                    (key, val["updated_monotonic"])
+                    for key, val in _registry.items()
+                    if val["status"] in ("completed", "failed")
+                ]
+                if not finished:
+                    raise RuntimeError("Too many active capture jobs")
+                oldest = min(finished, key=lambda pair: pair[1])[0]
+                del _registry[oldest]
             _registry[ident] = record
         worker = threading.Thread(target=_run, args=(ident, payload), daemon=True, name="guard-pcap-offline")
         worker.start()
