@@ -73,9 +73,9 @@ git pull origin main
 $env:GUARD_MODEL_ROOT = "C:\Users\Administrator\Models\THE_GUARD_FROZEN"
 
 # Generate a temporary LOCAL development key. Never commit or publish it.
-$env:GUARD_DEMO_API_KEY = [Convert]::ToHexString(
-    [Security.Cryptography.RandomNumberGenerator]::GetBytes(24)
-).ToLower()
+$keyBytes = New-Object byte[] 24
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($keyBytes)
+$env:GUARD_DEMO_API_KEY = ([BitConverter]::ToString($keyBytes)).Replace("-", "").ToLower()
 Write-Host "Paste this key into the Network Analysis page:" $env:GUARD_DEMO_API_KEY
 
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
