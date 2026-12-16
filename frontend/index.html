@@ -17,6 +17,7 @@
       <nav class="global-nav" aria-label="Main navigation">
         <a href="#overview" class="nav-link active" data-view="overview">Home</a>
         <a href="#network" class="nav-link" data-view="network">Network analysis</a>
+        <a href="#soc" class="nav-link" data-view="soc">SOC</a>
         <a href="#fraud" class="nav-link" data-view="fraud">Transactions</a>
         <a href="#intelligence" class="nav-link" data-view="intelligence">Intelligence</a>
         <a href="#incident" class="nav-link" data-view="incident">Reports</a>
@@ -53,9 +54,10 @@
         </div>
 
         <div class="tool-index" id="tool-index">
-          <div class="section-top"><p class="section-eyebrow">01 / WHAT YOU CAN DO</p><h2>Choose your <em>next move.</em></h2><p>Four direct workspaces. No hunting through menus.</p></div>
+          <div class="section-top"><p class="section-eyebrow">01 / WHAT YOU CAN DO</p><h2>Choose your <em>next move.</em></h2><p>Five direct workspaces. No hunting through menus.</p></div>
           <div class="entry-grid">
             <a class="entry entry-network" href="#network"><span class="entry-top"><span>01 / DETECT</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">⌁</span><h3>Network<br>analysis</h3><p>Run frozen, evaluated models on extracted flow features.</p></div><span class="entry-footer">OPEN NETWORK LAB <span aria-hidden="true">→</span></span></a>
+            <a class="entry entry-soc" href="#soc"><span class="entry-top"><span>02 / INVESTIGATE</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">⊞</span><h3>Security<br>operations</h3><p>Review saved alerts, triage investigations and draft incidents.</p></div><span class="entry-footer">OPEN SOC WORKSPACE <span aria-hidden="true">→</span></span></a>
             <a class="entry entry-first" href="#fraud"><span class="entry-top"><span>01 / ASSESS</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">↘</span><h3>Transaction<br>analysis</h3><p>Investigate synthetic UPI activity with transparent screening rules.</p></div><span class="entry-footer">OPEN ASSESSMENT <span aria-hidden="true">→</span></span></a>
             <a class="entry entry-second" href="#intelligence"><span class="entry-top"><span>02 / RESEARCH</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">◎</span><h3>Threat<br>intelligence</h3><p>Find relevant CERT-In, RBI and MITRE source references.</p></div><span class="entry-footer">SEARCH SOURCES <span aria-hidden="true">→</span></span></a>
             <a class="entry entry-third" href="#incident"><span class="entry-top"><span>03 / DOCUMENT</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">≡</span><h3>Incident<br>reports</h3><p>Turn investigation notes into structured drafts for human review.</p></div><span class="entry-footer">START REPORT <span aria-hidden="true">→</span></span></a>
@@ -90,6 +92,103 @@
             </form>
           </div>
           <aside class="result-pane"><div class="pane-top"><span>OUTPUT / FROZEN PHASE 2G</span><span>NOT LIVE</span></div><div id="network-result" class="tool-result" role="status" aria-live="polite"><span class="empty-glyph">⌁</span><p>Load an extracted-flow JSON file, then run analysis to see the true model scores, alert decisions, and supporting evidence.</p></div><p class="form-intro">A risk index is a ranking aid, not an attack probability. The reported performance comes from CICIDS2017 offline evaluation.</p></aside>
+        </div>
+      </section>
+
+      <section class="view workspace-view" id="soc" data-panel="soc" aria-labelledby="soc-title" hidden>
+        <div class="workspace-header soc-page-head">
+          <div class="workspace-heading">
+            <a href="#overview" class="back-link">← BACK TO HOME</a>
+            <p class="eyeline"><span class="eyeline-mark"></span> WORKSPACE / INVESTIGATIONS</p>
+            <h1 id="soc-title">SECURITY<br><span>OPERATIONS.</span></h1>
+            <p>Investigate genuine recorded model alerts. No simulated threat feed, no live network capture.</p>
+          </div>
+          <div class="workspace-side-art soc-side-art" aria-hidden="true"><span>05</span><div class="art-line"></div><strong>INVESTIGATE<br>THE SIGNAL</strong></div>
+        </div>
+        <div class="soc-main">
+          <div class="soc-toolbar">
+            <div class="soc-toolbar-copy">
+              <p class="section-eyebrow">01 / LOCAL WORKSPACE</p>
+              <h2>Alert history<span class="soc-title-period">.</span></h2>
+              <p>Only positive detections from the frozen local model are saved. No raw feature arrays or payment information.</p>
+            </div>
+            <div class="soc-connection">
+              <label for="soc-key">Local demo key
+                <input id="soc-key" type="password" minlength="16" autocomplete="off" spellcheck="false" placeholder="Use the same key as Network Analysis">
+              </label>
+              <div class="soc-key-buttons">
+                <button id="soc-use-network-key" class="ghost-button" type="button">Use network key</button>
+                <button id="soc-refresh" class="action-primary" type="button">Refresh alerts ↻</button>
+              </div>
+            </div>
+          </div>
+          <div id="soc-message" class="network-inline-status" role="status" aria-live="polite">Enter your local development key to view the saved alert history.</div>
+          <div class="soc-stats" id="soc-stats" aria-label="Stored alert counts">
+            <div class="soc-stat"><span>TOTAL SAVED</span><strong id="soc-total">—</strong></div>
+            <div class="soc-stat"><span>NEW</span><strong id="soc-new">—</strong></div>
+            <div class="soc-stat"><span>INVESTIGATING</span><strong id="soc-investigating">—</strong></div>
+            <div class="soc-stat"><span>RESOLVED</span><strong id="soc-resolved">—</strong></div>
+            <div class="soc-stat"><span>FALSE POSITIVE</span><strong id="soc-false-positive">—</strong></div>
+          </div>
+          <div class="soc-body">
+            <section class="soc-history" aria-labelledby="soc-history-title">
+              <div class="pane-top"><h3 id="soc-history-title">02 / RECORDED ALERTS</h3><span>LOCAL SQLITE DATABASE</span></div>
+              <form id="soc-filters" class="soc-filter-form">
+                <label>Status
+                  <select id="soc-status-filter">
+                    <option value="">All statuses</option>
+                    <option value="NEW">New</option>
+                    <option value="INVESTIGATING">Investigating</option>
+                    <option value="RESOLVED">Resolved</option>
+                    <option value="FALSE_POSITIVE">False positive</option>
+                  </select>
+                </label>
+                <label>Severity
+                  <select id="soc-severity-filter">
+                    <option value="">All severities</option>
+                    <option value="LOW">Low</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="HIGH">High</option>
+                    <option value="CRITICAL">Critical</option>
+                  </select>
+                </label>
+                <label class="soc-filter-search">Class or alert ID
+                  <input id="soc-search" type="search" maxlength="80" placeholder="Filter by class or ID">
+                </label>
+                <button class="ghost-button" type="submit">Apply filters ↗</button>
+              </form>
+              <div class="soc-list-heading"><span>SEVERITY / DETECTION</span><span>STATUS / TIME</span></div>
+              <div id="soc-list" class="soc-alert-list" role="region" aria-live="polite" aria-label="Saved detection alerts"><p class="soc-empty">No alerts loaded yet.</p></div>
+              <div class="soc-pagination">
+                <button id="soc-prev" type="button" class="ghost-button" disabled>← Previous</button>
+                <span id="soc-range">0 recorded alerts loaded</span>
+                <button id="soc-next" type="button" class="ghost-button" disabled>Next →</button>
+              </div>
+            </section>
+            <aside class="soc-investigation" aria-labelledby="soc-investigation-title">
+              <div class="pane-top"><h3 id="soc-investigation-title">03 / INVESTIGATION</h3><span>HUMAN REVIEW</span></div>
+              <div id="soc-details" class="soc-details" aria-live="polite">
+                <span class="empty-glyph">⌁</span><p>Select a saved alert to inspect its model evidence and update the investigation.</p>
+              </div>
+              <form id="soc-investigation-form" class="guard-form" hidden>
+                <label>Investigation status
+                  <select id="soc-edit-status" required>
+                    <option value="NEW">New</option>
+                    <option value="INVESTIGATING">Investigating</option>
+                    <option value="RESOLVED">Resolved</option>
+                    <option value="FALSE_POSITIVE">False positive</option>
+                  </select>
+                </label>
+                <label>Analyst note
+                  <textarea id="soc-edit-note" maxlength="2000" rows="4" placeholder="Explain the investigation decision. Do not include private customer data."></textarea>
+                </label>
+                <button class="action-primary" type="submit">Save investigation ↗</button>
+                <button id="soc-draft" class="ghost-button" type="button">Create incident draft ↗</button>
+              </form>
+              <div id="soc-report" class="soc-report" aria-live="polite"></div>
+            </aside>
+          </div>
+          <p class="research-notice"><span aria-hidden="true">ⓘ</span> Local research only. Alerts are model outputs, not verified incidents. Reports are never submitted automatically; the demo key is not production authentication.</p>
         </div>
       </section>
 
