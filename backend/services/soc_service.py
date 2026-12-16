@@ -103,7 +103,7 @@ def soc_alert_incident_draft(
             f"Fusion score (not a probability): {alert['risk_score']:.8f}",
             f"Risk index (not a probability): {alert['risk_index']:.2f}/100",
             f"XGBoost predicted class: {alert['predicted_class']}",
-            f"Analyst note: {alert['analyst_note'] or 'No analyst note recorded'}",
+            f"Analyst note (up to 1800 chars): {alert['analyst_note'][:1800] or 'No analyst note recorded'}",
         ),
     )
     draft = draft_incident_report(incident)
