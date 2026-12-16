@@ -46,6 +46,32 @@ def _frozen_feature_contract() -> dict:
     }
 
 
+@router.get("/compatibility")
+def compatibility_status(x_guard_demo_key: Annotated[str | None, Header()] = None):
+    """Truthful research gate: known names are NOT validated extraction."""
+    require_demo_key(x_guard_demo_key)
+    try:
+        from streaming.feature_inventory import feature_inventory
+        inventory = feature_inventory(Path(__file__).resolve().parents[2])
+    except (OSError, ValueError, KeyError) as exc:
+        raise HTTPException(status_code=503, detail="Frozen feature inventory is unavailable") from exc
+    return {
+        "status": "BLOCKED_UNVERIFIED_EXTRACTOR_PARITY",
+        "required_feature_count": 70,
+        "features_inventoried": len(inventory),
+        "features_semantically_verified": 0,
+        "independent_reference_cases_verified": 0,
+        "raw_pcap_inference_authorized": False,
+        "compatibility_scoring_enabled": False,
+        "feature_inventory": inventory,
+        "note": (
+            "Feature names and aliases are documented, but no independently "
+            "trusted PCAP + CSV source has been verified. Only the separate "
+            "externally extracted JSON research path may call the frozen model."
+        ),
+    }
+
+
 @router.get("/schema")
 def ingestion_schema(x_guard_demo_key: Annotated[str | None, Header()] = None):
     require_demo_key(x_guard_demo_key)
