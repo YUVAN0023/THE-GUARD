@@ -71,7 +71,12 @@ def compare_feature_batches(
             matched = math.isclose(first, second, rel_tol=rel_tol, abs_tol=abs_tol)
             if not math.isfinite(delta):
                 matched = False
-            maximum[feature] = max(maximum[feature], delta)
+            if not math.isfinite(delta):
+                # Two finite but opposite extreme values can overflow on subtraction.
+                # Record an explicit mismatch without emitting Infinity in JSON.
+                maximum[feature] = None
+            elif maximum[feature] is not None:
+                maximum[feature] = max(maximum[feature], delta)
             compared += 1
             if not matched:
                 failures[feature] += 1
