@@ -67,3 +67,12 @@ Thumbs.db
 *.pcap
 *.pcapng
 *.cap
+
+# Phase 4B local evidence, reference extracts and Java artifacts
+reference_audits/
+reference_cases/
+extractor_builds/
+*.jar
+reference_*.csv
+candidate_*.csv
+*-manifest.json
