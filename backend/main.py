@@ -116,6 +116,8 @@ def incident_draft(request: IncidentRequest):
 
 from backend.services.network_service import router as network_router
 app.include_router(network_router)
+from backend.services.soc_service import router as soc_router
+app.include_router(soc_router)
 
 
 # Development-only SPA shell. Register all API routes before this fallback.
