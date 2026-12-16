@@ -262,3 +262,9 @@ def test_attested_pair_same_binary_is_not_independent(tmp_path):
     assert report["different_binary_observed"] is False
     assert report["sufficient_trusted_parity_cases"] is False
     assert report["raw_pcap_inference_authorized"] is False
+
+
+def test_port_metadata_cannot_contradict_model_feature():
+    payload = csv_fixture(altered=(0, "Destination Port", 9999))
+    with pytest.raises(ParityInputError, match="destination port metadata/feature"):
+        load_cicflowmeter_csv(payload, FEATURES)
