@@ -1,7 +1,7 @@
 """Validate a locally trusted THE GUARD model bundle without touching test data.
 
 Usage:
-  python scripts/verify_frozen_model_bundle.py /path/to/THE_GUARD_FROZEN
+  python -m scripts.verify_frozen_model_bundle /path/to/THE_GUARD_FROZEN
 
 This is a *runtime smoke test*. A synthetic all-zero feature row is not an
 accuracy, robustness, or real-world performance evaluation.
