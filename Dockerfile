@@ -9,8 +9,8 @@ COPY fraud_detection ./fraud_detection
 COPY rag ./rag
 COPY compliance ./compliance
 COPY ml ./ml
-RUN useradd --create-home --uid 10001 guard \\
-    && mkdir -p /app/instance \\
+RUN useradd --create-home --uid 10001 guard \
+    && mkdir -p /app/instance \
     && chown -R guard:guard /app/instance
 USER guard
 EXPOSE 8000
