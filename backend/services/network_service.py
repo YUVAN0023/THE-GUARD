@@ -5,6 +5,7 @@ necessary but not sufficient for production authentication or authorization.
 """
 import os
 import math
+import sqlite3
 import secrets
 from functools import lru_cache
 from pathlib import Path
@@ -15,6 +16,7 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 from ml.network_inference import load_ensemble
+from backend.database.alerts import save_alerts
 
 router = APIRouter(prefix="/api/v1/network", tags=["network-research"])
 
@@ -96,9 +98,16 @@ def analyze_network(
         detections = engine.analyze(matrix)
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=422, detail="Feature processing failed") from exc
+    try:
+        # Persist only actual positive alerts, never uploaded feature vectors.
+        saved_ids = save_alerts(detections)
+    except (ValueError, OSError, sqlite3.Error) as exc:
+        raise HTTPException(status_code=503, detail="Detection completed but local alert persistence failed") from exc
     return {
         "model_status": "frozen_offline_research",
         "model_count": 3,
+        "saved_alert_ids": saved_ids,
+        "saved_alert_count": sum(alert_id is not None for alert_id in saved_ids),
         "fusion": "pinned_phase_2g_v2",
         "detections": detections,
         "notice": "Frozen CICIDS2017 offline research fusion. No raw packet extraction, real-time monitoring, calibrated probabilities, or production claims.",
