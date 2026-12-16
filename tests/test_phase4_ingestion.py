@@ -253,3 +253,14 @@ def test_frozen_feature_parity_audit_is_numeric_only_and_fail_closed():
         compare_feature_batches(reference, {"flows": [bad, first]}, features)
     with pytest.raises(ParityInputError, match="tolerance"):
         compare_feature_batches(reference, reference, features, rel_tol=-1)
+
+    extreme_ref = {name: 0.0 for name in features}
+    extreme_other = dict(extreme_ref)
+    extreme_ref[features[0]] = 1e308
+    extreme_other[features[0]] = -1e308
+    overflow = compare_feature_batches(
+        {"flows": [extreme_ref]}, {"flows": [extreme_other]}, features
+    )
+    assert overflow["numeric_comparison_passed"] is False
+    assert overflow["maximum_abs_difference_by_feature"][features[0]] is None
+    json.dumps(overflow, allow_nan=False)
