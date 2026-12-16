@@ -8,7 +8,7 @@ const element = (tag, text, className) => {
   return node;
 };
 
-const VIEWS = ['overview', 'network', 'soc', 'fraud', 'intelligence', 'incident'];
+const VIEWS = ['overview', 'network', 'ingestion', 'soc', 'fraud', 'intelligence', 'incident'];
 let socPendingId = null;
 let socCurrentId = null;
 let socOffset = 0;
@@ -27,7 +27,7 @@ function showView() {
     else link.removeAttribute('aria-current');
   });
   const labels = {
-    overview: 'Overview', network: 'Network analysis', soc: 'Security operations', fraud: 'Transaction assessment',
+    overview: 'Overview', network: 'Network analysis', ingestion: 'Offline capture lab', soc: 'Security operations', fraud: 'Transaction assessment',
     intelligence: 'Threat intelligence', incident: 'Incident reports'
   };
   document.title = labels[current] + ' · THE GUARD';
@@ -219,6 +219,180 @@ byId('network-form').addEventListener('submit', async (event) => {
     output.replaceChildren(list, element('p', response.notice, 'network-disclaimer'));
   } catch (error) {
     output.textContent = 'Network analysis unavailable: ' + error.message;
+  }
+});
+
+// Phase 4: raw PCAP inspection is deliberately never routed to ML inference.
+// Only full external 70-feature JSON uses the existing frozen Network + SOC path.
+let captureActive = false;
+function captureKey() {
+  const key = byId('capture-key').value.trim() || byId('network-key').value.trim();
+  if (key.length < 16) throw new Error('Enter the local demo key (at least 16 characters).');
+  return key;
+}
+async function captureRequest(path, method = 'GET', payload = null, isPcap = false) {
+  const headers = {'X-Guard-Demo-Key': captureKey()};
+  if (payload !== null) headers['Content-Type'] = isPcap ? 'application/vnd.tcpdump.pcap' : 'application/json';
+  let response;
+  try {
+    response = await fetch(path, {
+      method, headers,
+      ...(payload === null ? {} : {body: isPcap ? payload : JSON.stringify(payload)})
+    });
+  } catch {
+    throw new Error('Local ingestion API is unavailable. Start THE GUARD on 127.0.0.1.');
+  }
+  let body;
+  try { body = await response.json(); }
+  catch { throw new Error('Unexpected ingestion API response.'); }
+  if (!response.ok) {
+    const detail = body.detail;
+    throw new Error(typeof detail === 'string' ? detail :
+      Array.isArray(detail) ? (detail[0]?.msg || 'Capture request rejected.') :
+      'Capture request rejected (HTTP ' + response.status + ').');
+  }
+  return body;
+}
+function setCaptureProgress(status, pct = 0, details = '') {
+  const safePct = Math.max(0, Math.min(100, Math.trunc(Number(pct) || 0)));
+  byId('capture-stage').textContent = status;
+  byId('capture-percent').textContent = safePct + '%';
+  byId('capture-progress').value = safePct;
+  byId('capture-stage-detail').textContent = details;
+}
+function renderCaptureSummary(job) {
+  const area = byId('capture-results');
+  const summary = job.result;
+  if (!summary || summary.model_inference_permitted !== false) {
+    area.textContent = 'No valid header-only inspection result was returned.';
+    return;
+  }
+  const stats = element('div', '', 'capture-result-stats');
+  for (const [label, count] of [
+    ['Packets seen', summary.packets_seen], ['Supported', summary.packets_supported],
+    ['Skipped', summary.packets_skipped], ['Observed flows', summary.distinct_observed_flows]
+  ]) {
+    const cell = element('div', '', 'capture-result-stat');
+    cell.append(element('span', label), element('strong', String(count)));
+    stats.append(cell);
+  }
+  const message = element('p', summary.notice, 'capture-locked-note');
+  const flows = element('div', '', 'capture-flow-list');
+  for (const flow of summary.flow_summaries) {
+    const item = element('div', '', 'capture-flow-row');
+    item.append(
+      element('strong', flow.flow_id + ' / ' + flow.protocol + ' / destination port ' + flow.destination_port),
+      element('span', flow.packets_observed + ' observed packets · ' +
+        flow.forward_packets_observed + ' forward · ' + flow.backward_packets_observed + ' backward'),
+      element('small', 'Duration proxy: ' + flow.duration_ms_observed +
+        ' ms · IPv4 length sum: ' + flow.ipv4_total_bytes_observed + ' bytes'));
+    flows.append(item);
+  }
+  if (!summary.flow_summaries.length) flows.append(
+    element('p', 'No supported IPv4 TCP/UDP header flows. No model inference took place.', 'soc-empty'));
+  if (summary.flow_summaries_truncated) flows.append(
+    element('p', 'Showing the first 100 observed flows only.', 'capture-locked-note'));
+  area.replaceChildren(stats, message, flows);
+}
+byId('capture-use-network-key').addEventListener('click', () => {
+  byId('capture-key').value = byId('network-key').value;
+  setCaptureProgress(byId('capture-key').value ? 'Using local network key.' :
+    'No network key entered. Paste your local key above.');
+});
+byId('capture-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (captureActive) return;
+  const file = byId('capture-file').files?.[0];
+  if (!file) return;
+  const output = byId('capture-results');
+  if (!file.name.toLowerCase().endsWith('.pcap')) {
+    output.textContent = 'Classic .pcap files only. PCAPNG is not supported.';
+    return;
+  }
+  if (file.size < 24 || file.size > 8 * 1024 * 1024) {
+    output.textContent = 'PCAP must be between 24 bytes and 8 MiB.';
+    return;
+  }
+  captureActive = true;
+  byId('capture-start').disabled = true;
+  output.textContent = 'Inspecting file headers; no model scoring will be performed.';
+  setCaptureProgress('Uploading bounded capture…', 0, 'The file is handled locally by your development server.');
+  try {
+    const started = await captureRequest('/api/v1/ingestion/pcap', 'POST', file, true);
+    if (started.model_inference_permitted !== false) throw new Error('Unsafe capture-processing contract.');
+    for (let attempt = 0; attempt < 240; attempt += 1) {
+      const job = await captureRequest(started.poll_url);
+      setCaptureProgress(job.status.toUpperCase(), job.progress_percent,
+        job.packets_seen + ' parsed records · ' + job.flows_seen + ' observed flows · ' +
+        job.bytes_processed + '/' + job.bytes_total + ' bytes');
+      if (job.status === 'completed') {
+        renderCaptureSummary(job);
+        return;
+      }
+      if (job.status === 'failed') throw new Error(job.error || 'Inspection failed');
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+    throw new Error('Polling limit reached. Job remains local; reload its status via API if needed.');
+  } catch (error) {
+    output.textContent = 'Capture inspection unavailable: ' + error.message;
+    setCaptureProgress('INSPECTION STOPPED', 0, error.message);
+  } finally {
+    captureActive = false;
+    byId('capture-start').disabled = false;
+  }
+});
+byId('capture-features-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const output = byId('capture-feature-results');
+  output.textContent = 'Checking external feature contract…';
+  try {
+    const file = byId('capture-features-file').files?.[0];
+    if (!file || file.size < 2 || file.size > 256 * 1024 ||
+        !file.name.toLowerCase().endsWith('.json')) {
+      throw new Error('Select a .json feature file under 256 KiB.');
+    }
+    if (!byId('capture-features-ack').checked)
+      throw new Error('Acknowledge that feature-extraction compatibility remains unverified.');
+    const schema = await captureRequest('/api/v1/ingestion/schema');
+    if (schema.required_feature_count !== 70 || schema.raw_pcap_compatible !== false)
+      throw new Error('Frozen 70-feature schema contract was not available.');
+    const fileValue = JSON.parse(await file.text());
+    const flows = Array.isArray(fileValue) ? fileValue :
+      fileValue && Array.isArray(fileValue.flows) ? fileValue.flows : [fileValue];
+    if (flows.length < 1 || flows.length > 10) throw new Error('Provide 1–10 feature vectors.');
+    for (const row of flows) {
+      if (!row || typeof row !== 'object' || Array.isArray(row) ||
+          Object.keys(row).length !== 70 || schema.ordered_features.some((field) =>
+            !Object.hasOwn(row, field) || typeof row[field] !== 'number' || !Number.isFinite(row[field])))
+        throw new Error('Each external flow must have exactly the 70 finite numeric named features.');
+    }
+    output.textContent = 'Analyzing external feature records using frozen Phase 2G configuration…';
+    const result = await captureRequest('/api/v1/ingestion/features', 'POST', {
+      flows, acknowledged_external_feature_provenance: true
+    });
+    const fragment = document.createDocumentFragment();
+    fragment.append(element('strong', result.saved_alert_count +
+      ' model-positive alert(s) persisted in local SQLite.'),
+      element('p', result.warning, 'capture-locked-note'));
+    for (let index = 0; index < result.detections.length; index += 1) {
+      const item = result.detections[index];
+      const row = element('div', '', 'capture-flow-row');
+      row.append(element('strong', 'Flow ' + (index + 1) + ': ' +
+        (item.alert ? 'ALERT' : 'NO ALERT') + ' / ' + item.reported_label),
+        element('span', 'Frozen score: ' + item.risk_score.toFixed(6) +
+          ' · Risk index: ' + item.risk_index.toFixed(2) + '/100'));
+      const saved = result.saved_alert_ids?.[index];
+      if (saved) {
+        const link = element('a', 'Open recorded SOC alert ↗', 'soc-open-link');
+        link.href = '#soc';
+        link.addEventListener('click', () => { socPendingId = saved; });
+        row.append(link);
+      }
+      fragment.append(row);
+    }
+    output.replaceChildren(fragment);
+  } catch (error) {
+    output.textContent = 'External feature ingestion failed: ' + error.message;
   }
 });
 
