@@ -1,5 +1,6 @@
 """THE GUARD starter API. No trained fraud or IDS model is implied here."""
 from datetime import datetime
+import os
 from typing import Literal
 
 from fastapi import FastAPI
@@ -55,7 +56,7 @@ def readiness():
     return {
         "service": "THE GUARD",
         "fraud_rules": "available_research_only",
-        "network_ml": "not_integrated",
+        "network_ml": ("configured_research_only" if os.getenv("GUARD_MODEL_ROOT") and len(os.getenv("GUARD_DEMO_API_KEY", "")) >= 16 else "not_integrated"),
         "production_ready": False,
     }
 
