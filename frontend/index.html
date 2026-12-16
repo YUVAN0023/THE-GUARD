@@ -17,6 +17,7 @@
       <nav class="global-nav" aria-label="Main navigation">
         <a href="#overview" class="nav-link active" data-view="overview">Home</a>
         <a href="#network" class="nav-link" data-view="network">Network analysis</a>
+        <a href="#ingestion" class="nav-link" data-view="ingestion">Capture lab</a>
         <a href="#soc" class="nav-link" data-view="soc">SOC</a>
         <a href="#fraud" class="nav-link" data-view="fraud">Transactions</a>
         <a href="#intelligence" class="nav-link" data-view="intelligence">Intelligence</a>
@@ -54,9 +55,10 @@
         </div>
 
         <div class="tool-index" id="tool-index">
-          <div class="section-top"><p class="section-eyebrow">01 / WHAT YOU CAN DO</p><h2>Choose your <em>next move.</em></h2><p>Five direct workspaces. No hunting through menus.</p></div>
+          <div class="section-top"><p class="section-eyebrow">01 / WHAT YOU CAN DO</p><h2>Choose your <em>next move.</em></h2><p>Six direct workspaces. No hunting through menus.</p></div>
           <div class="entry-grid">
             <a class="entry entry-network" href="#network"><span class="entry-top"><span>01 / DETECT</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">⌁</span><h3>Network<br>analysis</h3><p>Run frozen, evaluated models on extracted flow features.</p></div><span class="entry-footer">OPEN NETWORK LAB <span aria-hidden="true">→</span></span></a>
+            <a class="entry entry-capture" href="#ingestion"><span class="entry-top"><span>02 / INSPECT</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">⌁</span><h3>Capture<br>lab</h3><p>Inspect authorized PCAPs and check extracted-flow compatibility.</p></div><span class="entry-footer">OPEN CAPTURE LAB <span aria-hidden="true">→</span></span></a>
             <a class="entry entry-soc" href="#soc"><span class="entry-top"><span>02 / INVESTIGATE</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">⊞</span><h3>Security<br>operations</h3><p>Review saved alerts, triage investigations and draft incidents.</p></div><span class="entry-footer">OPEN SOC WORKSPACE <span aria-hidden="true">→</span></span></a>
             <a class="entry entry-first" href="#fraud"><span class="entry-top"><span>01 / ASSESS</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">↘</span><h3>Transaction<br>analysis</h3><p>Investigate synthetic UPI activity with transparent screening rules.</p></div><span class="entry-footer">OPEN ASSESSMENT <span aria-hidden="true">→</span></span></a>
             <a class="entry entry-second" href="#intelligence"><span class="entry-top"><span>02 / RESEARCH</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">◎</span><h3>Threat<br>intelligence</h3><p>Find relevant CERT-In, RBI and MITRE source references.</p></div><span class="entry-footer">SEARCH SOURCES <span aria-hidden="true">→</span></span></a>
@@ -92,6 +94,65 @@
             </form>
           </div>
           <aside class="result-pane"><div class="pane-top"><span>OUTPUT / FROZEN PHASE 2G</span><span>NOT LIVE</span></div><div id="network-result" class="tool-result" role="status" aria-live="polite"><span class="empty-glyph">⌁</span><p>Load an extracted-flow JSON file, then run analysis to see the true model scores, alert decisions, and supporting evidence.</p></div><p class="form-intro">A risk index is a ranking aid, not an attack probability. The reported performance comes from CICIDS2017 offline evaluation.</p></aside>
+        </div>
+      </section>
+
+      <section class="view workspace-view" id="ingestion" data-panel="ingestion" aria-labelledby="ingestion-title" hidden>
+        <div class="workspace-header capture-page-head">
+          <div class="workspace-heading">
+            <a href="#overview" class="back-link">← BACK TO HOME</a>
+            <p class="eyeline"><span class="eyeline-mark"></span> WORKSPACE / OFFLINE INGESTION</p>
+            <h1 id="ingestion-title">CAPTURE<br><span>LAB.</span></h1>
+            <p>Inspect consented captures locally, or submit fully extracted 70-feature JSON to the frozen model.</p>
+          </div>
+          <div class="workspace-side-art capture-side-art" aria-hidden="true"><span>06</span><div class="art-line"></div><strong>HEADER DATA<br>NOT HYPE</strong></div>
+        </div>
+        <div class="capture-main">
+          <div class="capture-intro">
+            <div><p class="section-eyebrow">01 / LOCAL INSPECTION</p><h2>KNOW WHAT'S IN THE FILE<span>.</span></h2><p>Classic Ethernet PCAP only · 8 MiB limit · no packet payload storage · no live capture.</p></div>
+            <div class="capture-key-controls">
+              <label for="capture-key">Local demo key
+                <input id="capture-key" type="password" minlength="16" autocomplete="off" spellcheck="false" placeholder="Same key as Network Analysis">
+              </label>
+              <button type="button" id="capture-use-network-key" class="ghost-button">Use network key ↗</button>
+            </div>
+          </div>
+          <div class="capture-warning"><strong>MODEL SAFETY LOCKED.</strong> Raw PCAP header parsing does not reproduce CICFlowMeter's 70-feature semantics. A PCAP inspection cannot trigger an ML prediction or create a SOC alert until extractor parity is independently validated.</div>
+          <div class="capture-workspace">
+            <section class="capture-pane" aria-labelledby="capture-inspect-title">
+              <div class="pane-top"><h3 id="capture-inspect-title">02 / PCAP HEADER INSPECTOR</h3><span>NO MODEL INFERENCE</span></div>
+              <form id="capture-form" class="guard-form">
+                <label for="capture-file">Authorized classic Ethernet PCAP
+                  <input id="capture-file" name="capture_file" type="file" accept=".pcap,application/vnd.tcpdump.pcap,application/octet-stream" required>
+                </label>
+                <p class="capture-note">IPv4 TCP/UDP headers only. Other protocols, fragmented packets, and unsupported capture formats are counted or rejected. File content stays in process memory during inspection.</p>
+                <button type="submit" id="capture-start" class="action-primary"><span>Inspect offline capture</span><span aria-hidden="true">↗</span></button>
+              </form>
+              <div class="capture-progress-area" role="status" aria-live="polite">
+                <div class="capture-progress-copy"><span id="capture-stage">No capture submitted.</span><span id="capture-percent">0%</span></div>
+                <progress id="capture-progress" value="0" max="100">0%</progress>
+                <p class="capture-stage-detail" id="capture-stage-detail">Only actual parsed bytes count toward progress.</p>
+              </div>
+              <div id="capture-results" class="capture-results" aria-live="polite"><p class="soc-empty">Capture metadata and flow counts appear here after inspection. Zero detections are generated from raw PCAP.</p></div>
+            </section>
+            <section class="capture-pane" aria-labelledby="capture-features-title">
+              <div class="pane-top"><h3 id="capture-features-title">03 / EXTERNAL 70-FEATURE DATA</h3><span>FROZEN MODEL + SOC</span></div>
+              <p class="capture-note">Already have an externally extracted JSON file with all 70 named features? This separate path passes it to the frozen research detector and saves only flagged results to the SOC. Structural validation does <strong>not</strong> prove CICFlowMeter compatibility.</p>
+              <form id="capture-features-form" class="guard-form">
+                <label for="capture-features-file">JSON with 1–10 full feature rows
+                  <input id="capture-features-file" type="file" accept=".json,application/json" required>
+                </label>
+                <label class="capture-ack">
+                  <input id="capture-features-ack" type="checkbox" required>
+                  <span>I confirm these rows came from an external feature extractor, and understand training-pipeline compatibility has not been independently verified.</span>
+                </label>
+                <button type="submit" class="action-primary"><span>Analyze extracted features</span><span aria-hidden="true">↗</span></button>
+              </form>
+              <p class="capture-note">Alternatively, <a href="#network">open the existing Network Analysis page ↗</a> to paste or upload complete JSON directly.</p>
+              <div id="capture-feature-results" class="capture-results" role="status" aria-live="polite"><p class="soc-empty">No external feature rows submitted.</p></div>
+            </section>
+          </div>
+          <p class="research-notice"><span aria-hidden="true">ⓘ</span> Authorized offline research only. No OS packet capture, background network monitoring, or prediction from incomplete PCAP feature vectors.</p>
         </div>
       </section>
 
