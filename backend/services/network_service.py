@@ -24,25 +24,47 @@ class NetworkRequest(BaseModel):
 
 @lru_cache(maxsize=1)
 def _ensemble_for(project_root: str):
-    return load_ensemble(project_root)
+    return load_ensemble(project_root, require_frozen=True)
 
+def _authorize(x_guard_demo_key: str | None) -> str:
+    """Fail closed before reading serialized model artifacts."""
+    configured_key = os.getenv("GUARD_DEMO_API_KEY", "")
+    project_root = os.getenv("GUARD_MODEL_ROOT", "")
+    if len(configured_key) < 16 or not project_root:
+        raise HTTPException(status_code=503, detail="Network research service is not configured")
+    if x_guard_demo_key is None or not secrets.compare_digest(x_guard_demo_key, configured_key):
+        raise HTTPException(status_code=401, detail="Invalid demo key")
+    if not Path(project_root).is_dir():
+        raise HTTPException(status_code=503, detail="Configured model root is unavailable")
+    return project_root
+
+
+@router.get("/schema")
+def network_schema(x_guard_demo_key: Annotated[str | None, Header()] = None):
+    """Return canonical feature order only to authenticated local research users."""
+    root = _authorize(x_guard_demo_key)
+    try:
+        engine = _ensemble_for(root)
+    except (FileNotFoundError, KeyError, ValueError, RuntimeError, ImportError, OSError) as exc:
+        raise HTTPException(status_code=503, detail="Trusted frozen artifacts unavailable") from exc
+    return {
+        "model_status": "frozen_offline_research",
+        "feature_count": len(engine.feature_names),
+        "ordered_features": engine.feature_names,
+        "max_flows": 10,
+        "configuration_sha256": engine.frozen_fusion.config_sha256 if engine.frozen_fusion is not None else None,
+        "note": "Upload already-extracted flow features; this is not a packet capture service.",
+    }
 
 @router.post("/analyze")
 def analyze_network(
     request: NetworkRequest,
     x_guard_demo_key: Annotated[str | None, Header()] = None,
 ):
-    configured_key = os.getenv("GUARD_DEMO_API_KEY", "")
-    project_root = os.getenv("GUARD_MODEL_ROOT", "")
-    if not configured_key or not project_root:
-        raise HTTPException(status_code=503, detail="Network model service is not configured")
-    if x_guard_demo_key is None or not secrets.compare_digest(x_guard_demo_key, configured_key):
-        raise HTTPException(status_code=401, detail="Invalid demo key")
-    if not Path(project_root).is_dir():
-        raise HTTPException(status_code=503, detail="Configured model root is unavailable")
+    project_root = _authorize(x_guard_demo_key)
     try:
         engine = _ensemble_for(project_root)
-    except (FileNotFoundError, KeyError, ValueError, RuntimeError, ImportError) as exc:
+    except (FileNotFoundError, KeyError, ValueError, RuntimeError, ImportError, OSError) as exc:
         raise HTTPException(status_code=503, detail="Trusted artifacts could not be loaded") from exc
     expected = set(engine.feature_names)
     if any(set(row) != expected for row in request.flows):
@@ -61,8 +83,9 @@ def analyze_network(
     except (ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=422, detail="Feature processing failed") from exc
     return {
-        "model_status": "research_only",
+        "model_status": "frozen_offline_research",
         "model_count": 3,
+        "fusion": "pinned_phase_2g_v2",
         "detections": detections,
-        "notice": "No real-time flow extraction, zero-day validation, or calibrated production risk scores.",
+        "notice": "Frozen CICIDS2017 offline research fusion. No raw packet extraction, real-time monitoring, calibrated probabilities, or production claims.",
     }
