@@ -396,6 +396,31 @@ byId('capture-features-form').addEventListener('submit', async (event) => {
   }
 });
 
+byId('capture-compatibility-check').addEventListener('click', async () => {
+  const output = byId('capture-compatibility-result');
+  output.textContent = 'Checking the pinned research compatibility gate…';
+  try {
+    const result = await captureRequest('/api/v1/ingestion/compatibility');
+    if (result.raw_pcap_inference_authorized !== false ||
+        result.status !== 'BLOCKED_UNVERIFIED_EXTRACTOR_PARITY' ||
+        result.required_feature_count !== 70 ||
+        result.features_semantically_verified !== 0 ||
+        result.feature_inventory.length !== 70) {
+      throw new Error('Inconsistent compatibility contract; refusing to display approval.');
+    }
+    output.replaceChildren(
+      element('strong', 'BLOCKED / RAW PCAP ML'),
+      element('span', result.features_inventoried +
+        ' frozen features documented · ' +
+        result.features_semantically_verified + ' independently verified · ' +
+        result.independent_reference_cases_verified + ' trusted reference cases'),
+      element('p', result.note, 'capture-locked-note')
+    );
+  } catch (error) {
+    output.textContent = 'Cannot verify compatibility gate: ' + error.message;
+  }
+});
+
 // Phase 3B: intentionally manual-refresh local SQLite SOC, not fabricated live telemetry.
 function socKey() {
   const secret = byId('soc-key').value.trim() || byId('network-key').value.trim();
