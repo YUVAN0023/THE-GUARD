@@ -28,6 +28,7 @@ The repository now contains a **local-only demonstration** of:
 - Risk fusion utilities, multiclass XGBoost TreeSHAP margin attribution utilities, and a leakage audit scaffold.
 - **Network analysis UI** with one-click navigation, JSON upload, authenticated 70-feature schema and genuine model outputs (no live packet capture). Disabled until configured; the other research tools remain available.
 - **Phase 3B SOC:** SQLite-backed local alert history for model-positive detections, severity and status filters, timestamped analyst decisions, and human-reviewed draft incident reports. [Usage and limits](docs/phase3b-soc.md).
+- **Phase 4 offline ingestion:** Header-only classic PCAP inspection with bounded local progress and no raw-PCAP model inference. Full external 70-feature JSON can reuse the frozen detector and SOC; semantic feature compatibility remains unproven. [Design and limitations](docs/phase4-ingestion.md).
 - Automated tests via GitHub Actions, with heavier ML tests skipped when optional packages are absent.
 
 ### Quick start
@@ -69,11 +70,25 @@ timestamped notes; selected alerts can produce **unsubmitted** incident-report
 drafts. No real-time packet ingestion or user authentication system exists.
 See [the Phase 3B guide](docs/phase3b-soc.md).
 
+### Phase 4 — Offline Capture Lab
+
+Open [Capture Lab](http://127.0.0.1:8000/#ingestion). Upload a consented
+classic Ethernet `.pcap` (max 8 MiB) for real bounded parsing-progress
+information and **non-inferential** header observations. The inspector does
+not invent any of the 70 CICIDS2017 features. Alternatively, provide an
+externally extracted full 70-feature JSON document to the separate research
+model path, with an explicit warning that feature names alone do not prove
+extractor compatibility. The frozen Phase 2G inference threshold and SQLite
+SOC behavior are unchanged.
+
+**Raw PCAP → model inference remains BLOCKED** pending independently measured
+feature-extractor parity. [Read requirements and safety boundaries](docs/phase4-ingestion.md).
+
 ## Planned platform components
 
 - Hybrid ML intrusion detection and anomaly scoring
 - Explainable AI (SHAP)
-- Streaming network-flow analysis
+- Independently validated raw-capture-to-70-feature extraction and streaming network-flow analysis
 - Threat intelligence and MITRE ATT&CK mapping
 - India-focused CERT-In reporting assistance
 - Digital payment / UPI fraud research
