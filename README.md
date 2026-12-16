@@ -14,8 +14,8 @@ THE GUARD is an India-focused, independent AI/ML cybersecurity research and engi
 - **Phase 2C — Gradient boosting:** Weighted and unweighted XGBoost experiments.
 - **Phase 2D — Isolation Forest:** Benign-only anomaly detection and false-positive threshold calibration.
 - **Phase 2E — Autoencoder:** Benign-only PyTorch reconstruction-based anomaly detection.
-- **Phase 2F — Hybrid risk engine:** **In progress.** Integration, score alignment, calibration and audit. The independent test partition is reserved for Phase 2G.
-- **Phase 2G — Independent evaluation:** Planned, including held-out testing and broader generalization checks.
+- **Phase 2F — Hybrid risk engine:** Completed v2 validation recalibration after a documented failed audit; frozen weights and threshold.
+- **Phase 2G — Independent evaluation:** Completed one-time untouched CICIDS2017 test (374,513 flows): **0.0811% FPR**, **99.9812% attack recall**. [Detailed report](docs/phase2g-independent-evaluation.md).
 
 ## Runnable research prototype
 
@@ -24,9 +24,9 @@ The repository now contains a **local-only demonstration** of:
 - A transparent, uncalibrated Indian-payment fraud **rules baseline**; this is not a trained UPI fraud model.
 - A small source-backed intelligence catalog (CERT-In, RBI and MITRE), with links to original publishers; it is not a full RAG system.
 - An incident report **draft** tool for human review; it does not submit reports or determine reporting obligations.
-- Offline model inference adapter (`ml/network_inference.py`) for the saved XGBoost, Isolation Forest and PyTorch autoencoder artifacts. Actual Colab checkpoint and validation-row reproduction still require verification.
+- **Phase 3 research model integration:** Frozen 2G hybrid scores, alert decisions, and risk index are available from the authenticated local API when trusted model assets are explicitly installed. Preserves model feature order, float32 scores and the evaluated config hashes.
 - Risk fusion utilities, multiclass XGBoost TreeSHAP margin attribution utilities, and a leakage audit scaffold.
-- An optional development-only network inference API route gated on a demo key and trusted model artifacts. By default, the route is unavailable.
+- **Network analysis UI** with one-click navigation, JSON upload, authenticated 70-feature schema and genuine model outputs (no live packet capture). Disabled until configured; the other research tools remain available.
 - Automated tests via GitHub Actions, with heavier ML tests skipped when optional packages are absent.
 
 ### Quick start
@@ -40,7 +40,20 @@ Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) for the browser dashboard 
 
 Run tests with `python -m pytest -q tests/` after installing development dependencies. See [deployment notes](docs/deployment.md) and [development notes](docs/development.md).
 
-**Do not deploy this unauthenticated research dashboard publicly** or use its rules output for real payments, customer enforcement or incident filing.
+**Do not deploy this research dashboard publicly.** The network demo key is not a production authorization system. Do not use its outputs for real payments, customer enforcement or incident filing.
+
+
+### Enable the real frozen network detector (Windows)
+
+The API-only setup above runs without model artifacts. To enable actual frozen
+network predictions, extract the private Phase 2G model bundle into a folder
+**outside** this repository (e.g. `C:\Users\Administrator\Models\THE_GUARD_FROZEN`).
+Install `requirements-model.txt`, then set `GUARD_MODEL_ROOT` and a long
+`GUARD_DEMO_API_KEY` before starting Uvicorn on `127.0.0.1`. Open
+[Network analysis](http://127.0.0.1:8000/#network), enter the same local key,
+and upload JSON with 1–10 feature-extracted network flows. All 70 named features
+are required. See [model setup and provenance](docs/ml-integration.md) for
+commands and caveats. No raw-PCAP parser or live monitoring is included.
 
 ## Planned platform components
 
