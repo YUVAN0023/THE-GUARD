@@ -4,6 +4,7 @@ Never expose this endpoint on an untrusted network. Configuring a demo key is
 necessary but not sufficient for production authentication or authorization.
 """
 import os
+import math
 import secrets
 from functools import lru_cache
 from pathlib import Path
@@ -11,7 +12,7 @@ from typing import Annotated
 
 import numpy as np
 from fastapi import APIRouter, Header, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from ml.network_inference import load_ensemble
 
@@ -20,6 +21,19 @@ router = APIRouter(prefix="/api/v1/network", tags=["network-research"])
 
 class NetworkRequest(BaseModel):
     flows: list[dict[str, float]] = Field(min_length=1, max_length=10)
+
+    @field_validator("flows", mode="before")
+    @classmethod
+    def reject_non_numeric_features(cls, rows):
+        """Validate raw JSON values BEFORE Pydantic can coerce booleans/strings."""
+        if isinstance(rows, list):
+            for row in rows:
+                if isinstance(row, dict) and any(
+                    type(v) not in (int, float) or not math.isfinite(v)
+                    for v in row.values()
+                ):
+                    raise ValueError("Every feature must be a finite JSON number, not a string or boolean")
+        return rows
 
 
 @lru_cache(maxsize=1)
