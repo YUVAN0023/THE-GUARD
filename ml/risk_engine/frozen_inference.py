@@ -19,6 +19,24 @@ PHASE2G_CONFIG_SHA256 = "0398fb0674b869597fde0c2accd1f5b2e164ac2aec3421930fa71b2
 PHASE2G_REFERENCE_SHA256 = "f1b9ba89c1b174a7747b71b93c05aeeea60de5912c3396da6711549e837818c4"
 
 
+def verified_frozen_config_bytes(raw: bytes) -> bytes:
+    """Return only the exact Phase 2G file, allowing Git's CRLF checkout.
+
+    Git for Windows can change LF to CRLF on checkout even though every JSON
+    value is unchanged. The only allowed normalization is CRLF -> LF, and the
+    normalized bytes MUST still hash to the independent-test pinned digest.
+    This does not ignore whitespace changes or accept reserialized JSON.
+    """
+    if hashlib.sha256(raw).hexdigest() == PHASE2G_CONFIG_SHA256:
+        return raw
+    if b"\r\n" in raw:
+        normalized = raw.replace(b"\r\n", b"\n")
+        if hashlib.sha256(normalized).hexdigest() == PHASE2G_CONFIG_SHA256:
+            return normalized
+    raise ValueError("Frozen Phase 2G config SHA-256 mismatch: refusing changed settings")
+
+
+
 @dataclass(frozen=True)
 class FrozenNetworkFusion:
     feature_names: tuple[str, ...]
@@ -89,10 +107,8 @@ def load_frozen_network_fusion(project_root: str | Path) -> FrozenNetworkFusion:
     root = Path(project_root)
     config_path = root / "configs/hybrid_risk_config_v2.json"
     reference_path = root / "metrics/hybrid_v2/normalization_references.npz"
-    config_bytes = config_path.read_bytes()
+    config_bytes = verified_frozen_config_bytes(config_path.read_bytes())
     config_sha = hashlib.sha256(config_bytes).hexdigest()
-    if config_sha != PHASE2G_CONFIG_SHA256:
-        raise ValueError("Frozen Phase 2G config SHA-256 mismatch: refusing changed settings")
     cfg = json.loads(config_bytes.decode("utf-8"))
     required = {
         "project": "THE GUARD",
