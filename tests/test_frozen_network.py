@@ -102,7 +102,7 @@ def test_windows_crlf_checkout_preserves_exact_pinned_config():
 
     raw = (ROOT / "configs/hybrid_risk_config_v2.json").read_bytes()
     canonical = verified_frozen_config_bytes(raw)
-    windows = canonical.replace(b"\\n", b"\\r\\n")
+    windows = canonical.replace(b"\n", b"\r\n")
     assert windows != canonical
     assert verified_frozen_config_bytes(windows) == canonical
     assert hashlib.sha256(canonical).hexdigest() == fi.PHASE2G_CONFIG_SHA256
@@ -122,7 +122,7 @@ def test_frozen_inventory_handles_windows_checkout_but_rejects_edits(tmp_path):
     )
     config = tmp_path / "configs" / "hybrid_risk_config_v2.json"
     config.parent.mkdir(parents=True)
-    config.write_bytes(pinned.replace(b"\\n", b"\\r\\n"))
+    config.write_bytes(pinned.replace(b"\n", b"\r\n"))
     assert len(frozen_feature_names(tmp_path)) == 70
     config.write_bytes(config.read_bytes() + b" ")
     with pytest.raises(ParityInputError, match="hash mismatch"):
@@ -143,7 +143,7 @@ def test_frozen_model_loader_handles_unchanged_crlf_config(monkeypatch, tmp_path
     config = tmp_path / "configs" / "hybrid_risk_config_v2.json"
     config.parent.mkdir(parents=True)
     canonical = json.dumps(cfg, indent=2).encode("utf-8")
-    config.write_bytes(canonical.replace(b"\\n", b"\\r\\n"))
+    config.write_bytes(canonical.replace(b"\n", b"\r\n"))
     monkeypatch.setattr(fi, "PHASE2G_CONFIG_SHA256", hashlib.sha256(canonical).hexdigest())
     monkeypatch.setattr(fi, "PHASE2G_REFERENCE_SHA256", reference_sha)
     result = fi.load_frozen_network_fusion(tmp_path)
