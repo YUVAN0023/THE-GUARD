@@ -94,3 +94,61 @@ def test_frozen_loader_checks_reference_hash(monkeypatch, tmp_path):
     assert len(frozen.feature_names) == 70
     assert frozen.threshold == 0.17557879017252656
     assert not frozen.ae_reference.flags.writeable
+
+
+def test_windows_crlf_checkout_preserves_exact_pinned_config():
+    """Only Git newline conversion is accepted; no edited config content."""
+    from ml.risk_engine.frozen_inference import verified_frozen_config_bytes
+
+    raw = (ROOT / "configs/hybrid_risk_config_v2.json").read_bytes()
+    canonical = verified_frozen_config_bytes(raw)
+    windows = canonical.replace(b"\\n", b"\\r\\n")
+    assert windows != canonical
+    assert verified_frozen_config_bytes(windows) == canonical
+    assert hashlib.sha256(canonical).hexdigest() == fi.PHASE2G_CONFIG_SHA256
+    with pytest.raises(ValueError, match="SHA-256"):
+        verified_frozen_config_bytes(windows + b" ")
+    altered = windows.replace(b'"weight": 0.05', b'"weight": 0.06')
+    assert altered != windows
+    with pytest.raises(ValueError, match="SHA-256"):
+        verified_frozen_config_bytes(altered)
+
+
+def test_frozen_inventory_handles_windows_checkout_but_rejects_edits(tmp_path):
+    from streaming.parity import ParityInputError, frozen_feature_names
+
+    pinned = fi.verified_frozen_config_bytes(
+        (ROOT / "configs/hybrid_risk_config_v2.json").read_bytes()
+    )
+    config = tmp_path / "configs" / "hybrid_risk_config_v2.json"
+    config.parent.mkdir(parents=True)
+    config.write_bytes(pinned.replace(b"\\n", b"\\r\\n"))
+    assert len(frozen_feature_names(tmp_path)) == 70
+    config.write_bytes(config.read_bytes() + b" ")
+    with pytest.raises(ParityInputError, match="hash mismatch"):
+        frozen_feature_names(tmp_path)
+
+
+def test_frozen_model_loader_handles_unchanged_crlf_config(monkeypatch, tmp_path):
+    """Full frozen loader also uses the same strict newline-aware verification."""
+    cfg = json.loads((ROOT / "configs/hybrid_risk_config_v2.json").read_text())
+    ref = tmp_path / "metrics" / "hybrid_v2" / "normalization_references.npz"
+    ref.parent.mkdir(parents=True)
+    np.savez_compressed(ref, **{
+        "if": np.linspace(0.0, 1.0, 120),
+        "ae": np.linspace(0.0, 1.0, 120),
+    })
+    reference_sha = hashlib.sha256(ref.read_bytes()).hexdigest()
+    cfg["normalization_reference_sha256"] = reference_sha
+    config = tmp_path / "configs" / "hybrid_risk_config_v2.json"
+    config.parent.mkdir(parents=True)
+    canonical = json.dumps(cfg, indent=2).encode("utf-8")
+    config.write_bytes(canonical.replace(b"\\n", b"\\r\\n"))
+    monkeypatch.setattr(fi, "PHASE2G_CONFIG_SHA256", hashlib.sha256(canonical).hexdigest())
+    monkeypatch.setattr(fi, "PHASE2G_REFERENCE_SHA256", reference_sha)
+    result = fi.load_frozen_network_fusion(tmp_path)
+    assert result.config_sha256 == hashlib.sha256(canonical).hexdigest()
+    assert result.reference_sha256 == reference_sha
+    config.write_bytes(config.read_bytes().replace(b'"weight": 0.05', b'"weight": 0.07'))
+    with pytest.raises(ValueError, match="SHA-256"):
+        fi.load_frozen_network_fusion(tmp_path)
