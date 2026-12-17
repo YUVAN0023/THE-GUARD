@@ -12,7 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_published_frozen_config_sha_matches_one_time_test():
-    raw = (ROOT / "configs/hybrid_risk_config_v2.json").read_bytes()
+    raw = fi.verified_frozen_config_bytes(
+        (ROOT / "configs/hybrid_risk_config_v2.json").read_bytes()
+    )
     assert hashlib.sha256(raw).hexdigest() == fi.PHASE2G_CONFIG_SHA256
     cfg = json.loads(raw)
     assert cfg["normalization_reference_sha256"] == fi.PHASE2G_REFERENCE_SHA256
