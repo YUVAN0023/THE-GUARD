@@ -13,7 +13,7 @@ import math
 from pathlib import Path
 from typing import Sequence
 
-from ml.risk_engine.frozen_inference import PHASE2G_CONFIG_SHA256
+from ml.risk_engine.frozen_inference import verified_frozen_config_bytes
 
 
 class ParityInputError(ValueError):
@@ -22,9 +22,10 @@ class ParityInputError(ValueError):
 
 def frozen_feature_names(project_root: Path | str) -> list[str]:
     path = Path(project_root) / "configs/hybrid_risk_config_v2.json"
-    content = path.read_bytes()
-    if hashlib.sha256(content).hexdigest() != PHASE2G_CONFIG_SHA256:
-        raise ParityInputError("Frozen training feature contract hash mismatch")
+    try:
+        content = verified_frozen_config_bytes(path.read_bytes())
+    except ValueError as exc:
+        raise ParityInputError("Frozen training feature contract hash mismatch") from exc
     items = json.loads(content)
     names = items["features"]
     if not isinstance(names, list) or len(names) != 70 or len(set(names)) != 70:
