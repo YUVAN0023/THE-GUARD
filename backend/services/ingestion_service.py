@@ -17,7 +17,7 @@ from pydantic import Field, StrictBool, model_validator
 
 from backend.security import require_demo_key
 from backend.services.network_service import NetworkRequest, analyze_network
-from ml.risk_engine.frozen_inference import PHASE2G_CONFIG_SHA256
+from ml.risk_engine.frozen_inference import PHASE2G_CONFIG_SHA256, verified_frozen_config_bytes
 from streaming import pcap_jobs
 from streaming.pcap_inspector import MAX_PCAP_BYTES
 
@@ -26,9 +26,7 @@ router = APIRouter(prefix="/api/v1/ingestion", tags=["offline-ingestion"])
 
 def _frozen_feature_contract() -> dict:
     path = Path(__file__).resolve().parents[2] / "configs" / "hybrid_risk_config_v2.json"
-    source = path.read_bytes()
-    if hashlib.sha256(source).hexdigest() != PHASE2G_CONFIG_SHA256:
-        raise ValueError("Frozen published feature schema has changed")
+    source = verified_frozen_config_bytes(path.read_bytes())
     cfg = json.loads(source)
     names = cfg["features"]
     if len(names) != 70 or len(set(names)) != 70:
