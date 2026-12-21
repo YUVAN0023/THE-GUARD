@@ -173,6 +173,27 @@ Capture Lab parser, feature-upload research workflow, or model-serving API.
   feature extraction. Its synthetic 4-packet fixture has no trusted
   CICFlowMeter reference and must not be used to claim compatibility.
 
+## User-verified original CSV fingerprint (December 21, 2026)
+
+The original `GeneratedLabelledFlows.zip` was inspected locally in PowerShell.
+The user extracted `TrafficLabelling/Friday-WorkingHours-Morning.pcap_ISCX.csv`
+and reported the following local evidence:
+
+- **Canonical digest:** `c061cd98f39d8054aeaed6244a5129a20b3985983d0d022b860ae8aa07fe8d21`.
+- **Header columns:** 85, including flow identifiers and two physical
+  `Fwd Header Length` columns.
+- **Sampling:** 200 of the first 200 individually tested CSV data rows mapped
+  to the 70 frozen names with no importer rejection.
+- **Evidence scope:** This hash is supplied by the user's local `Get-FileHash`
+  output; the original file bytes are **not** checked into Git or independently
+  downloaded by CI. Successful row import is schema compatibility only, **not**
+  numerical PCAP-to-CSV extractor parity.
+
+Next: identify a **source-matched original Friday capture** and historical
+extractor version, then run the hash-attested, flow-aligned comparison. Do not
+infer that current CICFlowMeter versions reproduce these historical fields,
+and do not enable raw-PCAP model inference.
+
 ## Evidence status and next tasks
 
 | Evidence requirement | Status |
