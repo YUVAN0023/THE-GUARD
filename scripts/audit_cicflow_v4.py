@@ -70,7 +70,20 @@ def main(argv=None) -> int:
         if args.report:
             args.report.write_text(output, encoding="utf-8")
         print(output)
-        return 0 if not candidate["ambiguous_columns"] else 1
+        # A successful exit means exactly the *expected structural gap*:
+        # original 70 named features vs pinned V4's 69, with the historical
+        # duplicate absent. It never means numeric/model compatibility.
+        layout_expected = (
+            baseline["full_70_feature_schema_present"]
+            and baseline["sampled_invalid_numeric_cells"] == 0
+            and baseline["sampled_malformed_width_rows"] == 0
+            and candidate["missing_frozen_features"] == ["Fwd Header Length.1"]
+            and candidate["feature_columns_mapped"] == 69
+            and not candidate["ambiguous_columns"]
+            and candidate["sampled_invalid_numeric_cells"] == 0
+            and candidate["sampled_malformed_width_rows"] == 0
+        )
+        return 0 if layout_expected else 1
     except (OSError, ValueError, UnicodeError) as exc:
         parser.error(str(exc))
     return 2
