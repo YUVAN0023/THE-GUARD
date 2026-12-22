@@ -134,6 +134,26 @@ of historical `alert_events` rows into the new hash ledger with
 event is detectable by the API. Historical events could have been
 modified before migration, so they remain unverified historical records.
 
+## Offline verification of a downloaded case
+
+A redacted or explicitly note-inclusive JSON export contains the local audit
+hash-chain fields required for verification. After downloading
+`the_guard_alert_<UUID>.json` in your browser, run this command from your
+project directory:
+
+~~~powershell
+.\.venv\Scripts\python.exe -m scripts.verify_soc_evidence "C:\Users\Administrator\Downloads\the_guard_alert_<UUID>.json"
+~~~
+
+The tool verifies the envelope payload checksum, every locally chained event
+hash and previous-link, the event sequence and source activity digests. If
+analyst notes were explicitly included, their individual SHA-256 digests
+are checked too. It prints `authenticated: false` deliberately: **an
+attacker controlling the entire file can recompute all of these unkeyed
+hashes**. To establish authenticity, independently record a trusted
+export-time hash or signature outside the local system. This script does
+not provide that functionality.
+
 ## Tests
 
 ~~~powershell
