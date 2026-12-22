@@ -11,7 +11,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from backend.database.soc_audit import GENESIS, _hash_entry, note_digest
+from backend.database.soc_audit import GENESIS, MODEL_FIELDS, _hash_entry, note_digest, model_evidence_digest
 
 MAX_EVIDENCE_BYTES = 4 * 1024 * 1024
 
@@ -43,6 +43,14 @@ def verify_evidence_export(envelope: dict) -> dict:
     identifier = case.get("id")
     if not isinstance(identifier, str) or not identifier:
         raise EvidenceVerificationError("Missing alert identifier")
+    try:
+        digest = model_evidence_digest(case)
+    except (KeyError, ValueError, TypeError) as exc:
+        raise EvidenceVerificationError("Missing or invalid immutable model evidence") from exc
+    if digest != integrity.get("model_evidence_seal_sha256"):
+        raise EvidenceVerificationError("Original model evidence no longer matches local seal")
+    if integrity.get("model_evidence_seal_origin") not in ("recorded", "legacy_import"):
+        raise EvidenceVerificationError("Unknown model seal provenance")
     if not chain:
         raise EvidenceVerificationError("No audit entries to verify")
     previous = GENESIS
