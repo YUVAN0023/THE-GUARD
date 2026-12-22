@@ -17,7 +17,7 @@ from fastapi import Request
 from starlette.responses import JSONResponse
 
 LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "[::1]"})
-PROTECTED_PREFIXES = ("/api/v1/soc/", "/api/v1/network/", "/api/v1/ingestion/")
+PROTECTED_PREFIXES = ("/api/v1/soc/", "/api/v1/network/", "/api/v1/ingestion/", "/api/v1/intelligence/passages")
 
 
 def _parse_host(raw: str) -> tuple[str, int | None] | None:
