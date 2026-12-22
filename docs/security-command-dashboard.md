@@ -3,7 +3,7 @@
 **Research operations hub; not a live SOC or monitored network.**
 
 The default `#overview` route is an operational dashboard rather than a
-marketing landing page. It preserves THE GUARD's black/lime visual language,
+marketing landing page. It now uses restrained black/red glassmorphism,
 navigation to six workspaces and accessibility-oriented reduced-motion design.
 
 ## Local data connection
@@ -36,8 +36,8 @@ numbers instead of showing the previous database state as current data.
 | High / critical | Severity labels HIGH plus CRITICAL across saved alerts |
 | Recent count | Model-positive alerts saved within the selected 7/14/30-day UTC window |
 | Daily timeline | Number of rows with `created_at` on each UTC calendar day; zeros mean no saved alerts in that period |
-| Severity donut | All-time proportions of local alert severity labels |
-| Investigation bars | All-time counts by current investigation status |
+| Severity pie | All-time proportions of local alert severity labels |
+| Investigation pie and bars | All-time case status proportions and counts; clickable drilldowns |
 | Top detections | Top five saved `reported_label` values; NOT independently confirmed attack families |
 | Recent alert queue | Five most recently saved alert summaries; deep links to human investigation |
 | Readiness | Actual local API availability and whether the frozen model is configured; PCAP inference remains unapproved |
@@ -56,7 +56,7 @@ raw 70-feature arrays, packet captures, addresses, passwords or private
 model bundle paths. Search/sort information is aggregated in parameterized
 SQLite queries. The API has no state-changing analytics behavior.
 
-This endpoint uses local demo-key authentication, the existing
+The redesigned frontend uses a separate `frontend/glass.css` layer and relies only on data-driven conic pie fills for gradients. Its modest backdrop blur falls back to solid surfaces on narrow devices. See [NOIR GLASS](noir-glass-design.md) for the complete design contract.\n\nThis endpoint uses local demo-key authentication, the existing
 origin/host boundary and the in-process research rate limiter.
 It is NOT authorized for public internet hosting or shared analyst access.
 
