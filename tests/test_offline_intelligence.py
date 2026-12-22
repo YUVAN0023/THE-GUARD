@@ -197,3 +197,18 @@ def test_manifest_preparer_rolls_back_rejected_document(tmp_path):
                 captured_on="2026-12-22", published_on=None,
                 confirm_permitted_use=True)
     assert not (folder / "manifest.json").exists()
+
+
+def test_publication_after_local_capture_is_invalid_provenance(tmp_path):
+    from scripts.prepare_offline_intelligence import prepare
+
+    root = make_corpus(tmp_path / "contradiction", captured="2026-01-01",
+                       published="2026-06-01")
+    with pytest.raises(CorpusError, match="later than capture"):
+        load_passages(root, today=date(2026,12,22))
+    (root / "manifest.json").unlink()
+    with pytest.raises(CorpusError, match="later than capture"):
+        prepare(root, "manual_excerpt.md", source_id=SOURCE,
+                captured_on="2026-01-01", published_on="2026-06-01",
+                confirm_permitted_use=True)
+    assert not (root / "manifest.json").exists()
