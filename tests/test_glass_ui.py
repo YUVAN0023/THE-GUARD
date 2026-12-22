@@ -16,7 +16,7 @@ def test_glass_theme_is_served_on_all_workspaces_without_external_assets():
     assert 'content="#0b0b0f"' in html
     for name in ("overview","network","ingestion","soc","fraud","intelligence","incident"):
         assert f'id="{name}"' in html
-    assert 'id="hub-case-chart"' in html
+    assert 'id="hub-status-chart"' in html
     assert 'id="hub-case-total"' in html
     assert 'id="hub-severity-chart"' in html
     assert 'id="hub-timeline-chart"' in html
