@@ -48,6 +48,15 @@ async function run() {
     await page.waitForFunction(() => document.querySelectorAll('#hub-timeline-table tr').length === 7,
                                null,{timeout:15000});
     assert.match(await page.locator('#hub-period-caption').innerText(), /7 UTC days/);
+    await page.locator('.hub-filter-action').first().click();
+    await page.waitForURL(/#soc$/);
+    assert.equal(await page.locator('#soc-severity-filter').inputValue(), 'CRITICAL',
+      'Severity chart must open a filtered investigation queue');
+    await page.goto(URL + '#overview', {waitUntil:'networkidle'});
+    await page.locator('#hub-key').fill(KEY);
+    await page.locator('#hub-sync').click();
+    await page.waitForFunction(() => document.getElementById('hub-total').textContent === '4',
+                               null,{timeout:15000});
     await page.locator('.hub-recent-item').first().click();
     await page.waitForURL(/#soc$/);
     await page.waitForFunction(() => document.getElementById('soc-investigation-form').hidden === false,
