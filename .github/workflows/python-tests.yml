@@ -116,7 +116,7 @@ jobs:
         run: python -m pytest -q tests/test_phase5b_local_security.py tests/test_phase5b_backup.py tests/test_soc.py tests/test_phase5a_soc.py
 
   browser-command-hub:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
       GUARD_DEMO_API_KEY: browser-smoke-research-key-local-2026
