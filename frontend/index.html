@@ -363,8 +363,34 @@
       </section>
 
       <section class="view workspace-view" id="intelligence" data-panel="intelligence" aria-labelledby="intel-title" hidden>
-        <div class="workspace-header"><div class="workspace-heading"><a href="#overview" class="back-link">← BACK TO HOME</a><p class="eyeline"><span class="eyeline-mark"></span> WORKSPACE / 02</p><h1 id="intel-title">THREAT<br><span>INTELLIGENCE.</span></h1><p>Search a curated catalog of official security and regulatory references.</p></div><div class="workspace-side-art intel-art" aria-hidden="true"><span>02</span><div class="art-line"></div><strong>FIND THE<br>CONTEXT</strong></div></div>
-        <div class="workspace-body"><div class="form-pane"><div class="pane-top"><span>INPUT / SOURCE QUERY</span><span>CERT-IN · RBI · MITRE</span></div><form id="intelligence-form" class="guard-form"><label for="intel-query">What are you investigating?</label><div class="search-input-row"><input id="intel-query" name="query" minlength="1" maxlength="500" required placeholder="e.g. incident reporting, payment security"><button class="action-primary" type="submit">Search ↗</button></div></form><p class="form-intro">This searches stored reference summaries, not live threat feeds. Always verify current requirements in the original source.</p></div><aside class="result-pane"><div class="pane-top"><span>OUTPUT / SOURCES</span><span>LINKS PROVIDED</span></div><div id="intel-results" class="tool-result" aria-live="polite"><span class="empty-glyph">◎</span><p>Enter a topic to discover relevant reference documents.</p></div></aside></div>
+        <div class="workspace-header">
+          <div class="workspace-heading"><a href="#overview" class="back-link">← BACK TO DASHBOARD</a><p class="eyeline"><span class="eyeline-mark"></span> RESEARCH / EVIDENCE LIBRARY</p><h1 id="intel-title">THREAT<br><span>INTELLIGENCE.</span></h1><p>Search official source references or locally permitted, checksummed source excerpts. No live threat feed or automated legal conclusions.</p></div>
+          <div class="workspace-side-art intel-art" aria-hidden="true"><span>05</span><div class="art-line"></div><strong>VERIFY THE<br>SOURCE</strong></div>
+        </div>
+        <div class="workspace-body">
+          <div class="form-pane">
+            <div class="pane-top"><span>INPUT / RESEARCH QUERY</span><span>OFFLINE-FIRST</span></div>
+            <form id="intelligence-form" class="guard-form">
+              <label for="intel-mode">Source collection
+                <select id="intel-mode" name="mode">
+                  <option value="catalog">Curated source summaries</option>
+                  <option value="local">Verified local excerpts (opt-in)</option>
+                </select>
+              </label>
+              <div id="intel-local-auth" hidden>
+                <label for="intel-local-key">Local research key<input id="intel-local-key" type="password" autocomplete="off" spellcheck="false" minlength="16" placeholder="Same local GUARD_DEMO_API_KEY"></label>
+                <p class="form-intro">Requires GUARD_INTELLIGENCE_CORPUS_ROOT with a hash-verified manifest. Permission and original document authenticity must be checked separately.</p>
+              </div>
+              <label for="intel-query">What are you investigating?</label>
+              <div class="search-input-row"><input id="intel-query" name="query" minlength="1" maxlength="500" required placeholder="e.g. incident reporting, payment security"><button class="action-primary" type="submit">Search ↗</button></div>
+            </form>
+            <p class="form-intro">Every excerpt is quoted literally from a user-supplied local text file. The system never executes retrieved instructions or issues automated compliance determinations.</p>
+          </div>
+          <aside class="result-pane">
+            <div class="pane-top"><span>OUTPUT / SOURCE MATERIAL</span><span>HUMAN REVIEW</span></div>
+            <div id="intel-results" class="tool-result" role="status" aria-live="polite"><span class="empty-glyph">◎</span><p>Enter a topic to discover official references or locally verified excerpts.</p></div>
+          </aside>
+        </div>
       </section>
 
       <section class="view workspace-view" id="incident" data-panel="incident" aria-labelledby="incident-title" hidden>
