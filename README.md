@@ -6,6 +6,14 @@ THE GUARD is an India-focused, independent AI/ML cybersecurity research and engi
 
 > **Research status, not a production security product.** Current evaluation uses CICIDS2017. Reported validation performance is not proof of zero-day detection or real-world deployment readiness.
 
+## Project completion and acceptance
+
+Follow the [evidence-based research completion checklist](docs/project-acceptance.md)
+for remaining engineering work, verified milestones and external
+PCAP/model/data blockers. The project is **not production-ready**; CI
+success does not establish original CICFlowMeter numerical parity,
+modern-network deployment accuracy or independent SOC evidence authenticity.
+
 ## Current progress
 
 - **Phase 1 — Foundation:** Repository structure, environment and Colab development workflow established.
