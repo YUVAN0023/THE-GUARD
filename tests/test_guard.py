@@ -276,6 +276,10 @@ def test_dashboard_has_accessible_workflow_structure():
         'id="soc-filters"', 'id="soc-key"', 'id="soc-list"',
         'id="soc-investigation-form"', 'id="soc-report"',
         'id="soc-status-filter"', 'id="soc-severity-filter"',
+        'id="soc-from"', 'id="soc-to"', 'id="soc-risk-min"', 'id="soc-risk-max"',
+        'id="soc-sort"', 'id="soc-direction"', 'id="soc-reset-filters"',
+        'id="soc-export-csv"', 'id="soc-evidence-json"',
+        'id="soc-export-notes"', 'id="soc-audit-verify"',
         'id="capture-form"', 'id="capture-file"', 'id="capture-start"',
         'id="capture-progress"', 'id="capture-stage"', 'id="capture-results"',
         'id="capture-features-form"', 'id="capture-features-file"',
@@ -305,6 +309,8 @@ def test_dashboard_has_accessible_workflow_structure():
     assert ".entry-grid" in css.text
     assert ".network-detection" in css.text
     assert ".soc-alert-row" in css.text
+    assert ".soc-advanced-grid" in css.text
+    assert ".soc-evidence" in css.text
     assert ".capture-progress-area" in css.text
     assert ".capture-parity-status" in css.text
     assert "@media(prefers-reduced-motion:reduce)" in css.text
@@ -318,6 +324,10 @@ def test_dashboard_has_accessible_workflow_structure():
     assert "networkRequest" in js.text
     assert "refreshSoc" in js.text
     assert "openSocAlert" in js.text
+    assert "socFilters" in js.text
+    assert "/api/v1/soc/alerts/export/csv" in js.text
+    assert "/evidence" in js.text
+    assert "/audit" in js.text
     assert "captureRequest" in js.text
     assert "model_inference_permitted" in js.text
     assert "renderCaptureSummary" in js.text
