@@ -635,7 +635,8 @@ byId('soc-export-csv').addEventListener('click', async () => {
     setSocMessage('Downloaded ' + result.exported_count + ' alert summaries · SHA-256 ' +
       result.sha256.slice(0, 16) + '…' +
       (result.truncated ? ' · more matches exist; refine filters to export them.' : '') +
-      ' · export recorded in local audit.');
+      (result.audit_recorded ? ' · export recorded in local audit.' :
+        ' · no matching alerts; no audit entries created.'));
     if (socCurrentId) await openSocAlert(socCurrentId);
   } catch (error) {
     setSocMessage('CSV export unavailable: ' + error.message);
