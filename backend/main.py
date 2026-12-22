@@ -4,6 +4,8 @@ import os
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, Header, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
 
 from fraud_detection.rules import Transaction, assess_transaction
@@ -21,7 +23,7 @@ async def research_response_headers(request, call_next):
     denied = enforce_local_request(request)
     response = denied if denied is not None else await call_next(request)
     # Guard browser-side handling of research evidence and prevent caching.
-    if request.url.path.startswith(("/api/v1/soc/", "/api/v1/network/", "/api/v1/ingestion/", "/api/v1/intelligence/passages")):
+    if request.url.path.startswith("/api/v1/"):
         response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
@@ -29,6 +31,12 @@ async def research_response_headers(request, call_next):
     response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
     return response
 
+
+
+@app.exception_handler(RequestValidationError)
+async def private_validation_error(request, exc):
+    # Do not echo submitted values, arbitrary field names, or validator context.
+    return JSONResponse(status_code=422, content={"detail": "Request validation failed"})
 
 
 class TransactionRequest(BaseModel):
