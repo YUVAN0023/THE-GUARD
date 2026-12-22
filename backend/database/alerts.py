@@ -16,7 +16,7 @@ import re
 import sqlite3
 import uuid
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 STATUSES = ("NEW", "INVESTIGATING", "RESOLVED", "FALSE_POSITIVE")
@@ -241,6 +241,72 @@ def alert_stats() -> dict:
         "by_status": {key: status.get(key, 0) for key in STATUSES},
         "by_severity": {key: severity.get(key, 0) for key in SEVERITIES},
         "source": "persisted_local_offline_alerts",
+    }
+
+
+
+def alert_analytics(*, days: int = 14, today: date | None = None) -> dict:
+    """Read-only local SOC summary. Counts only SAVED positive model alerts.
+
+    This is not live telemetry, IDS recall or observed network attack rate.
+    No raw features, analyst notes or source IPs are returned.
+    """
+    if type(days) is not int or not 7 <= days <= 90:
+        raise ValueError("Analytics days must be between 7 and 90")
+    end_day = today if today is not None else datetime.now(timezone.utc).date()
+    if not isinstance(end_day, date) or isinstance(end_day, datetime):
+        raise ValueError("Expected a UTC date for analytics")
+    first_day = end_day - timedelta(days=days - 1)
+    after_day = end_day + timedelta(days=1)
+    since = first_day.isoformat() + "T00:00:00"
+    until = after_day.isoformat() + "T00:00:00"
+    with _db() as conn:
+        total = conn.execute("SELECT COUNT(*) AS n FROM alerts").fetchone()["n"]
+        status = {row["status"]: row["n"] for row in conn.execute(
+            "SELECT status,COUNT(*) AS n FROM alerts GROUP BY status"
+        )}
+        severity = {row["severity"]: row["n"] for row in conn.execute(
+            "SELECT severity,COUNT(*) AS n FROM alerts GROUP BY severity"
+        )}
+        grouped = {row["day"]: row["n"] for row in conn.execute(
+            """SELECT substr(created_at,1,10) AS day,COUNT(*) AS n
+               FROM alerts WHERE created_at >= ? AND created_at < ?
+               GROUP BY substr(created_at,1,10) ORDER BY day""",
+            (since, until),
+        )}
+        recent = [dict(row) for row in conn.execute(
+            """SELECT id,reported_label,severity,status,risk_index,created_at
+               FROM alerts ORDER BY created_at DESC,id DESC LIMIT 5"""
+        )]
+        classes = [dict(row) for row in conn.execute(
+            """SELECT reported_label AS label,COUNT(*) AS count
+               FROM alerts GROUP BY reported_label
+               ORDER BY count DESC,reported_label ASC LIMIT 5"""
+        )]
+    timeline = [
+        {"date": (first_day + timedelta(days=i)).isoformat(),
+         "count": grouped.get((first_day + timedelta(days=i)).isoformat(), 0)}
+        for i in range(days)
+    ]
+    total_period = sum(day["count"] for day in timeline)
+    open_count = status.get("NEW", 0) + status.get("INVESTIGATING", 0)
+    return {
+        "source": "persisted_local_model_positive_alerts_only",
+        "live_monitoring": False,
+        "frozen_model_modified": False,
+        "period_days": days,
+        "period_start_utc": first_day.isoformat(),
+        "period_end_utc": end_day.isoformat(),
+        "total_saved": total,
+        "total_in_period": total_period,
+        "open_cases": open_count,
+        "high_critical": severity.get("HIGH", 0) + severity.get("CRITICAL", 0),
+        "by_status": {key: status.get(key, 0) for key in STATUSES},
+        "by_severity": {key: severity.get(key, 0) for key in SEVERITIES},
+        "timeline": timeline,
+        "top_classes": classes,
+        "recent_alerts": recent,
+        "notice": "Only alerts saved locally after manual model inference; not live traffic or a measure of all threats.",
     }
 
 
