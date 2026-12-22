@@ -152,6 +152,7 @@ def save_alerts(detections: list[dict]) -> list[str | None]:
         )
         from backend.database import soc_audit
         for identifier in (i for i in ids if i is not None):
+            soc_audit.seal_model_summary(conn, identifier, origin="recorded")
             cursor = conn.execute(
                 """INSERT INTO alert_events
                    (alert_id,occurred_at,action,previous_status,new_status,note)
