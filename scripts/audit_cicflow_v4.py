@@ -66,7 +66,7 @@ def main(argv=None) -> int:
             summary["research_69_feature_audit"] = compare_same_capture_v4(
                 args.reference.read_bytes(), args.candidate.read_bytes(), root
             )
-        output = json.dumps(summary, indent=2, allow_nan=False) + "\\n"
+        output = json.dumps(summary, indent=2, allow_nan=False) + "\n"
         if args.report:
             args.report.write_text(output, encoding="utf-8")
         print(output)
