@@ -38,6 +38,9 @@ def prepare(root: str | Path, filename: str, *, source_id: str,
     if published is not None and published > captured:
         raise CorpusError("Publication date cannot be later than capture date")
     base = Path(root).expanduser().resolve()
+    project_root = Path(__file__).resolve().parents[1]
+    if base == project_root or project_root in base.parents:
+        raise CorpusError("Private source material must remain outside the Git repository")
     if not base.is_dir():
         raise CorpusError("Source directory does not exist")
     file = base / filename
