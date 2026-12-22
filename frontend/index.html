@@ -3,17 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#111310">
+  <meta name="theme-color" content="#0b0b0f">
   <meta name="description" content="THE GUARD — a security research system for threat investigation, payment-risk exploration and incident review.">
   <title>THE GUARD — Security Research</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/glass.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <div class="site">
     <header class="site-header">
-      <a href="#overview" class="wordmark" aria-label="THE GUARD — go to overview"><span class="brand-icon" aria-hidden="true">G<span>/</span></span><span class="brand-name">THE GUARD<span class="brand-asterisk">✳</span></span></a>
+      <a href="#overview" class="wordmark" aria-label="THE GUARD — go to overview"><span class="brand-icon" aria-hidden="true">G<span>/</span></span><span class="brand-name">THE GUARD<span class="brand-asterisk">.</span></span></a>
       <nav class="global-nav" aria-label="Main navigation">
         <a href="#overview" class="nav-link active" data-view="overview">Dashboard</a>
         <a href="#network" class="nav-link" data-view="network">Network analysis</a>
@@ -33,17 +34,17 @@
             <div class="hub-banner-left"><span class="hub-mark" aria-hidden="true">G<span>/</span></span>
               <span class="hub-system">THE GUARD <b>/</b> LOCAL SECURITY WORKSPACE</span>
             </div>
-            <div class="hub-banner-right"><span class="hub-status-square" aria-hidden="true"></span> OFFLINE RESEARCH MODE <span class="hub-banner-divider">/</span><span id="today-label">LOCAL INSTANCE</span></div>
+            <div class="hub-banner-right"><span class="hub-status-square" aria-hidden="true"></span> RESEARCH / LOCAL MODE <span class="hub-banner-divider">/</span><span id="today-label">LOCAL INSTANCE</span></div>
           </div>
           <div class="hub-top">
             <div class="hub-intro">
-              <p class="hub-overline"><span>01</span> / OPERATIONS OVERVIEW</p>
-              <h1 id="overview-heading">SECURITY<span>COMMAND.</span></h1>
-              <p>A practical command center for saved network detections, investigations, and evidence. Every chart comes from your local SOC database—not a fabricated live feed.</p>
-              <div class="hub-short-links"><a href="#soc">Open investigations <span aria-hidden="true">↗</span></a><a href="#network">Analyze a flow <span aria-hidden="true">↗</span></a></div>
+              <p class="hub-overline"><span>GUARD</span> / THREAT INTELLIGENCE CONSOLE</p>
+              <h1 id="overview-heading">SECURITY<span>COMMAND<span class="hub-title-period">.</span></span></h1>
+              <p>Investigate detections. Track cases. Review evidence. A focused cybersecurity workspace powered by your local SOC records—not a simulated live feed.</p>
+              <div class="hub-short-links"><a class="hub-link-primary" href="#soc">Open investigations <span aria-hidden="true">↗</span></a><a href="#network">Network analysis <span aria-hidden="true">↗</span></a></div>
             </div>
             <div class="hub-access">
-              <div class="hub-access-heading"><span>SESSION / LOCAL</span><span class="hub-access-flag">AUTH REQUIRED</span></div>
+              <div class="hub-access-heading"><span>SESSION / LOCAL</span><span class="hub-access-flag">PRIVATE INSTANCE</span></div>
               <label for="hub-key">SOC research key</label>
               <div class="hub-key-row">
                 <input id="hub-key" type="password" minlength="16" autocomplete="off" spellcheck="false" placeholder="Local GUARD_DEMO_API_KEY">
@@ -91,7 +92,12 @@
 
           <div class="hub-detail-grid">
             <section class="hub-panel hub-status-panel" aria-labelledby="hub-status-label"><header class="hub-panel-head"><div><span class="hub-panel-kicker">CHART 03 / CASELOAD</span><h2 id="hub-status-label">Investigation status</h2></div><a class="hub-mini-link" href="#soc">Triage ↗</a></header>
-              <ul id="hub-status-bars" class="hub-bars" aria-label="Investigation case counts"><li class="hub-placeholder">Connect to see investigation counts.</li></ul>
+              <div class="hub-status-chart-layout">
+                <div id="hub-status-chart" class="hub-case-donut" role="img" aria-label="Investigation status proportions unavailable.">
+                  <div class="hub-case-core"><strong id="hub-case-total">—</strong><small>CASES</small></div>
+                </div>
+                <ul id="hub-status-bars" class="hub-bars" aria-label="Investigation case counts"><li class="hub-placeholder">Connect to see investigation counts.</li></ul>
+              </div>
             </section>
             <section class="hub-panel hub-classes-panel" aria-labelledby="hub-classes-label"><header class="hub-panel-head"><div><span class="hub-panel-kicker">CHART 04 / CLASSES</span><h2 id="hub-classes-label">Top detections</h2></div><span class="hub-subtle-tag">SAVED LABELS</span></header>
               <ol id="hub-class-bars" class="hub-bars" aria-label="Top saved attack classes"><li class="hub-placeholder">Connect to see class frequency.</li></ol>
@@ -398,7 +404,7 @@
         <div class="workspace-body"><div class="form-pane"><div class="pane-top"><span>INPUT / INCIDENT DETAILS</span><span>NOT SUBMITTED</span></div><form id="incident-form" class="guard-form"><label>Incident title<input name="title" maxlength="200" value="Suspicious login activity" required></label><label>Summary<textarea name="summary" rows="5" maxlength="5000" required>Multiple authentication alerts observed during analysis.</textarea></label><button class="action-primary form-submit" type="submit"><span>Create draft</span><span aria-hidden="true">↗</span></button></form><p class="form-intro">Drafts are not sent to CERT-In or any other authority. Review evidence and reportability separately.</p></div><aside class="result-pane"><div class="pane-top"><span>OUTPUT / DRAFT</span><span>HUMAN REVIEW REQUIRED</span></div><div id="incident-result" class="tool-result" role="status" aria-live="polite"><span class="empty-glyph">≡</span><p>Complete the details to generate an incident report draft.</p></div></aside></div>
       </section>
     </main>
-    <footer class="footer"><span>THE GUARD<span class="lime">✳</span></span><p>Independent research software. Not certified by CERT-In, RBI or NPCI.</p><a href="/docs">API REFERENCE ↗</a></footer>
+    <footer class="footer"><span>THE GUARD<span class="lime">.</span></span><p>Independent research software. Not certified by CERT-In, RBI or NPCI.</p><a href="/docs">API REFERENCE ↗</a></footer>
   </div>
 </body>
 </html>
