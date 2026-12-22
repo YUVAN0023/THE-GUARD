@@ -20,6 +20,21 @@ docker run --rm -p 127.0.0.1:8000:8000 the-guard:dev
 
 This default minimal Docker build does not install optional PyTorch/XGBoost model runtime dependencies or contain trained artifacts. Use the direct Python setup in [ML integration](ml-integration.md) for model inference. Binding port 8000 to localhost limits exposure to the local machine. SOC history uses `GUARD_DB_PATH` or `instance/guard_alerts.sqlite3`. The container creates a writable `/app/instance` for its non-root runtime user, but its filesystem is ephemeral unless you explicitly mount a persistent private volume (for example, `docker run -v guard-soc-data:/app/instance ...`). The minimal image does not bundle trained model assets, so it cannot produce ML alerts without a separate model-enabled build. The recommended, verified workflow is the local Python setup described in [Phase 3B SOC](phase3b-soc.md). Avoid deploying this demo publicly before implementing authentication, throttling, logging/redaction, secrets management and security testing.
 
+## Phase 5B — local HTTP and SQLite recovery safeguards
+
+The service rejects non-local/ambiguous Host headers and cross-site
+browser Origins on state-changing requests, sends no-store security
+headers for privileged routes, and throttles SOC/network/ingestion
+requests in-process (240 per peer per 60 seconds). These measures are
+best-effort only and **do not** make a public bind safe.
+
+Create consistent SQLite SOC backups with the offline command
+`python -m scripts.backup_soc_sqlite --destination <private-new.sqlite3>`.
+The destination parent must exist and reside outside Git. The tool
+uses SQLite's online backup API, verifies integrity including local SOC
+seals, and refuses overwrites. Do not publish backup files; they can
+contain private investigation notes. See [Phase 5B runbook](phase5b-local-security.md).
+
 ## Offline capture ingestion (Phase 4)
 
 The service provides two explicitly separated paths at
@@ -37,7 +52,7 @@ research tool. See [Phase 4 ingestion](phase4-ingestion.md).
 
 ## Production blockers
 
-- A local SQLite research alert store now exists, but there is no real multi-user identity/authentication, authorization model, rate limiting, retention policy, or production-grade durable event infrastructure.
+- The local SOC uses a single shared development key and a best-effort per-process request limiter, not real multi-user identity/authentication, per-analyst authorization, distributed throttling, secure sessions, retention or production-grade independently attested evidence storage. See [Phase 5B local safeguards](phase5b-local-security.md).
 - Frozen network models are available only with trusted external artifacts. The header-only PCAP inspection path does not provide a CICFlowMeter-equivalent 70-feature extractor, live capture, robust authentication or high-scale inference.
 - India-focused catalog uses summaries of official documents, not a full licensed corpus or a continuously refreshed legal reference.
 - Incident report endpoint drafts only and **never sends** reports to CERT-In.
