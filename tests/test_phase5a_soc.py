@@ -359,3 +359,14 @@ def test_offline_verifier_rejects_tampered_model_score_after_checksum_recalculat
     ).hexdigest()
     with pytest.raises(EvidenceVerificationError, match="Original model evidence"):
         verify_evidence_export(envelope)
+
+
+def test_missing_detection_activity_is_not_silently_accepted(env):
+    client, path = env
+    alert_id = seed()[0]
+    with sqlite3.connect(path) as conn:
+        # Direct uncontrolled SQLite modification, bypassing the app.
+        conn.execute("DELETE FROM alert_events WHERE alert_id=?", (alert_id,))
+    assert client.get(BASE + "/alerts/" + alert_id, headers=headers()).status_code == 503
+    assert client.post(BASE + "/alerts/" + alert_id + "/evidence",
+                       headers=headers(), json={}).status_code == 503
