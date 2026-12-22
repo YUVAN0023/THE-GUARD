@@ -234,6 +234,8 @@ def test_bounded_csv_export_formula_sanitization_and_audit(env):
     parsed = list(csv.DictReader(io.StringIO(payload["content"])))
     assert parsed[0]["reported_label"].startswith("'=")
     assert parsed[0]["id"] == alert_id
+    assert len(parsed[0]["audit_head_sha256"]) == 64
+    assert int(parsed[0]["audit_event_count"]) == 3
     assert "analyst_note" not in parsed[0]
     audit = client.get(BASE + "/alerts/" + alert_id + "/audit", headers=headers()).json()
     assert audit["entries"][-1]["action"] == "EVIDENCE_EXPORTED"
@@ -256,3 +258,15 @@ def test_export_auth_and_invalid_inputs_fail_without_audit_events(env):
     assert client.post(BASE + "/alerts/export/csv", json={"created_after": "2026-01-01"},
                        headers=headers()).status_code == 422
     assert client.get(endpoint + "/audit", headers=headers()).json()["integrity"]["event_count"] == 1
+
+
+def test_editing_current_note_without_an_event_is_detected(env):
+    client, path = env
+    alert_id = seed()[0]
+    assert client.patch(BASE + "/alerts/" + alert_id, headers=headers(),
+                        json={"status": "INVESTIGATING", "note": "sealed"}).status_code == 200
+    with sqlite3.connect(path) as conn:
+        conn.execute("UPDATE alerts SET analyst_note='unrecorded change' WHERE id=?", (alert_id,))
+    assert client.get(BASE + "/alerts/" + alert_id, headers=headers()).status_code == 503
+    assert client.post(BASE + "/alerts/" + alert_id + "/evidence",
+                       headers=headers(), json={}).status_code == 503
