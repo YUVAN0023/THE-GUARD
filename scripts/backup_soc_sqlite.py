@@ -14,6 +14,7 @@ import json
 import os
 import sqlite3
 import tempfile
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -37,7 +38,7 @@ def _file_sha256(path: Path) -> str:
 
 
 def _validate_snapshot(path: Path) -> dict:
-    with sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=10) as conn:
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=10)) as conn:
         conn.row_factory = sqlite3.Row
         check = conn.execute("PRAGMA quick_check").fetchall()
         if [row[0] for row in check] != ["ok"]:
@@ -95,9 +96,9 @@ def backup_soc_database(destination: str | Path, *, source: str | Path | None = 
             prefix=".guard-backup-", suffix=".sqlite3", dir=str(destination_path.parent)
         )
         os.close(handle)  # tempfile creates restrictive 0600 mode on POSIX.
-        with sqlite3.connect(source_path.as_uri() + "?mode=ro", uri=True, timeout=10) as source_db:
+        with closing(sqlite3.connect(source_path.as_uri() + "?mode=ro", uri=True, timeout=10)) as source_db:
             source_db.execute("PRAGMA busy_timeout = 10000")
-            with sqlite3.connect(tmp_name, timeout=10) as target:
+            with closing(sqlite3.connect(tmp_name, timeout=10)) as target:
                 source_db.backup(target, pages=64, sleep=0.05)
         snapshot = _validate_snapshot(Path(tmp_name))
         # Create the final name only if absent: no overwrite races.
