@@ -35,6 +35,8 @@ def prepare(root: str | Path, filename: str, *, source_id: str,
     today = datetime.now(timezone.utc).date()
     if captured > today or (published is not None and published > today):
         raise CorpusError("Future source dates cannot be attested")
+    if published is not None and published > captured:
+        raise CorpusError("Publication date cannot be later than capture date")
     base = Path(root).expanduser().resolve()
     if not base.is_dir():
         raise CorpusError("Source directory does not exist")
