@@ -136,6 +136,8 @@ def load_passages(root: str | Path, *, today: date | None = None) -> list[Passag
         published = _iso_day(item["published_on"], nullable=True)
         if captured > now or (published is not None and published > now):
             raise CorpusError("Document metadata date is in the future")
+        if published is not None and published > captured:
+            raise CorpusError("Claimed publication date is later than capture date")
         file = base / filename
         if not file.is_file() or file.is_symlink() or file.resolve().parent != base:
             raise CorpusError("Document must be a non-symlink file in corpus root")
