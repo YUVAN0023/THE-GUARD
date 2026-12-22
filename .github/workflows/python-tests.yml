@@ -16,7 +16,7 @@ jobs:
       - name: Install test dependencies
         run: pip install numpy fastapi 'pydantic>=2' httpx pytest
       - name: Compile all repository Python sources
-        run: python -m compileall -q backend ml rag fraud_detection compliance tests scripts
+        run: python -m compileall -q backend ml rag fraud_detection compliance streaming tests scripts
       - name: Check frontend JavaScript syntax
         run: node --check frontend/app.js
       - name: Run tests
@@ -89,3 +89,21 @@ jobs:
           assert result['model_type'] and result['risk_score'] >= 0
           PY
           echo 'Docker API health, readiness, frontend assets and fraud demo passed'
+
+  windows-extractor-script:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse PowerShell 5.1-compatible offline extractor runner
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          $source = Join-Path $PWD 'scripts/run_pinned_cicflowmeter.ps1'
+          [System.Management.Automation.Language.Parser]::ParseFile($source, [ref]$tokens, [ref]$parseErrors) | Out-Null
+          if ($parseErrors.Count -ne 0) {
+            $parseErrors | Format-List | Out-String | Write-Error
+            exit 1
+          }
+          Write-Output 'Offline PowerShell extractor script syntax valid; native runtime NOT exercised.'
