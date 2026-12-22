@@ -62,7 +62,7 @@ implemented; NOT IN SCOPE = would require production operational controls.
 - [ ] **LOCAL CHECK NEEDED:** Upgrade an actual existing user database
   without loss; verify exported files and backup restoration from a
   *disposable copy*, never over the only existing live database.
-- [ ] **PLANNED:** Complete robust local threat model; review authentication,
+- [ ] **IN PROGRESS:** Authentication now compares UTF-8 bytes to avoid non-ASCII credential exceptions; regression tests added, CI verification pending. Complete robust local threat model; review authentication,
   key handling, backup permissions, risky inputs, error paths, clock/ledger
   limits and browser security with regression tests.
 - [x] **VERIFIED IN CI WITH SYNTHETIC DATA:** Security Command
