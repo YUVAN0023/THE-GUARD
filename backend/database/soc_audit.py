@@ -74,13 +74,13 @@ def _audit_rows(conn: sqlite3.Connection, alert_id: str) -> list[dict]:
     ).fetchall()]
 
 
-def verify(conn: sqlite3.Connection, alert_id: str) -> dict:
+def verify(conn: sqlite3.Connection, alert_id: str, *, allow_pending_source: bool = False, check_current_status: bool = True) -> dict:
     records = _audit_rows(conn, alert_id)
     source_rows = [dict(r) for r in conn.execute(
         """SELECT id,occurred_at,action,previous_status,new_status,note
            FROM alert_events WHERE alert_id=? ORDER BY id""", (alert_id,)
     ).fetchall()]
-    if source_rows and not records:
+    if source_rows and not records and not allow_pending_source:
         raise AuditIntegrityError("Missing SOC audit history")
     indexed = {row["id"]: row for row in source_rows}
     observed_sources = set()
@@ -104,10 +104,10 @@ def verify(conn: sqlite3.Connection, alert_id: str) -> dict:
                 raise AuditIntegrityError("SOC activity history differs from sealed digest")
         previous_hash = item["entry_hash"]
         expected_seq += 1
-    if observed_sources != set(indexed):
+    if not allow_pending_source and observed_sources != set(indexed):
         raise AuditIntegrityError("SOC event missing from audit chain")
     alert = conn.execute("SELECT status FROM alerts WHERE id=?", (alert_id,)).fetchone()
-    if alert and records and records[-1]["new_status"] != alert["status"]:
+    if check_current_status and alert and records and records[-1]["new_status"] != alert["status"]:
         raise AuditIntegrityError("Alert status differs from last recorded audit state")
     return {
         "verified": True,
@@ -124,7 +124,13 @@ def append(conn: sqlite3.Connection, alert_id: str, *, occurred_at: str,
            source_event_id: int | None = None) -> dict:
     # On every append, verify all prior entries first. This fails closed
     # instead of extending a chain after an accidental database modification.
-    state = verify(conn, alert_id)
+    state = verify(conn, alert_id, allow_pending_source=True, check_current_status=False)
+    last = conn.execute(
+        "SELECT new_status FROM soc_audit_events WHERE alert_id=? ORDER BY sequence DESC LIMIT 1",
+        (alert_id,),
+    ).fetchone()
+    if last and previous_status != last["new_status"]:
+        raise AuditIntegrityError("Audit status transition does not follow last known state")
     row = {
         "alert_id": alert_id,
         "sequence": state["event_count"] + 1,
