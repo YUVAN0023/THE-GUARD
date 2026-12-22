@@ -1,5 +1,12 @@
 # THE GUARD — Phase 3B: Local SOC and investigations
 
+> **Phase 5A upgrade:** This document describes the original Phase 3B
+> implementation. Search, export, and auditable investigation capabilities
+> have since been added. See [Phase 5A SOC investigation guide](phase5a-soc-investigations.md).
+> Historical Phase 3B events migrate into the locally hashed event table
+> without retroactive authentication or external attestation.
+
+
 ## Scope and safety
 
 Phase 3B persists **only model-positive alerts** created by the existing,
@@ -109,8 +116,9 @@ CICIDS2017 independent test partition. They check:
   data. No user roles, per-user activity attribution or rate limiting exist.
 - SQLite is for a single-machine development workload. Back up the DB and
   store it in a restricted directory if the records matter.
-- There is no retention, export, encrypted database, data purging or
-  alert de-duplication mechanism yet.
+- No retention, encrypted database, automatic data purging or alert
+  de-duplication mechanism exists. Phase 5A adds explicitly requested
+  redacted JSON and bounded CSV export; see its privacy guidance.
 - No automatic evidence verification. A model alert does **not** prove an
   incident or legal/reporting obligation.
 - No real-time telemetry or live chart is fabricated. Counts are based
