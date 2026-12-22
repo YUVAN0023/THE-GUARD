@@ -1,13 +1,14 @@
 """THE GUARD starter API. No trained fraud or IDS model is implied here."""
 from datetime import datetime
 import os
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
 from fraud_detection.rules import Transaction, assess_transaction
 from backend.local_guard import enforce_local_request
+from backend.security import require_demo_key
 
 app = FastAPI(
     title="THE GUARD API",
@@ -20,7 +21,7 @@ async def research_response_headers(request, call_next):
     denied = enforce_local_request(request)
     response = denied if denied is not None else await call_next(request)
     # Guard browser-side handling of research evidence and prevent caching.
-    if request.url.path.startswith(("/api/v1/soc/", "/api/v1/network/", "/api/v1/ingestion/")):
+    if request.url.path.startswith(("/api/v1/soc/", "/api/v1/network/", "/api/v1/ingestion/", "/api/v1/intelligence/passages")):
         response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
@@ -100,6 +101,34 @@ def intelligence_search(request: IntelligenceQuery):
         "query": request.query,
         "results": [hit.__dict__ for hit in retrieve(request.query, request.top_k)],
         "warning": "Source summaries only. Check original official documents and applicability.",
+    }
+
+
+@app.post("/api/v1/intelligence/passages")
+def offline_intelligence_passages(
+    request: IntelligenceQuery,
+    x_guard_demo_key: Annotated[str | None, Header()] = None,
+):
+    """Verified local UTF-8 source excerpts, not an LLM or web crawler."""
+    require_demo_key(x_guard_demo_key)
+    root = os.getenv("GUARD_INTELLIGENCE_CORPUS_ROOT", "").strip()
+    if not root:
+        raise HTTPException(
+            status_code=503,
+            detail="Local intelligence corpus not configured; consult the offline research guide",
+        )
+    from rag.offline_corpus import CorpusError, search_passages
+    try:
+        hits = search_passages(request.query, root=root, top_k=request.top_k)
+    except (CorpusError, OSError, UnicodeError, ValueError) as exc:
+        # Keep private disk paths and document contents out of error messages.
+        raise HTTPException(status_code=503, detail="Local intelligence corpus unavailable or invalid") from exc
+    return {
+        "query": request.query,
+        "results": hits,
+        "source_type": "operator_supplied_checked_local_text",
+        "automatic_updates": False,
+        "warning": "Literal offline excerpts and local checksums only; publisher authenticity, currency, applicability and legal conclusions require independent verification.",
     }
 
 
