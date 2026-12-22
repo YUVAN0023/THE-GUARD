@@ -162,3 +162,38 @@ def test_intelligence_ui_explicit_mode_and_safe_text_rendering():
     assert "item.excerpt" in script
     assert "innerHTML" not in script
     assert "createElement" in script
+
+
+def test_manifest_preparer_requires_permission_refuses_overwrite_and_validates(tmp_path):
+    from scripts.prepare_offline_intelligence import prepare
+
+    folder = tmp_path / "approved"
+    folder.mkdir()
+    path = folder / "reference.md"
+    path.write_text("Official CERT-In incident reporting guidance excerpt.\n", encoding="utf-8")
+    args = dict(source_id=SOURCE, captured_on="2026-12-22",
+                published_on="2022-04-28")
+    with pytest.raises(CorpusError, match="permission"):
+        prepare(folder, "reference.md", confirm_permitted_use=False, **args)
+    assert not (folder / "manifest.json").exists()
+    result = prepare(folder, "reference.md", confirm_permitted_use=True, **args)
+    assert result["passages"] == 1
+    assert result["data_uploaded"] is False
+    assert result["publisher_authenticated"] is False
+    assert (folder / "manifest.json").exists()
+    with pytest.raises(FileExistsError):
+        prepare(folder, "reference.md", confirm_permitted_use=True, **args)
+    assert len(load_passages(folder, today=date(2026,12,22))) == 1
+
+
+def test_manifest_preparer_rolls_back_rejected_document(tmp_path):
+    from scripts.prepare_offline_intelligence import prepare
+
+    folder = tmp_path / "rejected"
+    folder.mkdir()
+    (folder / "too_long.txt").write_text("Y"*3500, encoding="utf-8")
+    with pytest.raises(CorpusError, match="paragraph"):
+        prepare(folder, "too_long.txt", source_id=SOURCE,
+                captured_on="2026-12-22", published_on=None,
+                confirm_permitted_use=True)
+    assert not (folder / "manifest.json").exists()
