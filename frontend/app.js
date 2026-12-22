@@ -190,6 +190,16 @@ function renderHubTimeline(days) {
   }
   tbody.replaceChildren(fragment);
 }
+function hubOpenFilteredSoc(filter, value) {
+  byId('soc-filters').reset();
+  if (filter === 'severity') byId('soc-severity-filter').value = value;
+  if (filter === 'status') byId('soc-status-filter').value = value;
+  if (filter === 'class') byId('soc-search').value = value.slice(0,80);
+  socOffset = 0;
+  socPendingId = null;
+  if (!byId('soc-key').value) byId('soc-key').value = byId('hub-key').value;
+  location.hash = '#soc';
+}
 function renderHubSeverity(data) {
   const total = data.total_saved;
   byId('hub-severity-total').textContent = total.toLocaleString();
@@ -205,9 +215,14 @@ function renderHubSeverity(data) {
     cumulative += width;
     summary.push(item.name.toLowerCase() + ': ' + count);
     const row = document.createElement('li');
+    const button = element('button', '', 'hub-filter-action');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Filter saved alerts by ' + item.name + ' severity');
     const dot = element('span', '', 'hub-legend-dot');
     dot.style.backgroundColor = item.color;
-    row.append(dot, element('span', item.name), element('strong', count.toLocaleString()));
+    button.append(dot, element('span', item.name), element('strong', count.toLocaleString()));
+    button.addEventListener('click', () => hubOpenFilteredSoc('severity',item.name));
+    row.append(button);
     legend.append(row);
   }
   chart.style.background = slices.length ? 'conic-gradient(' + slices.join(',') + ')' : '#384334';
@@ -221,13 +236,25 @@ function renderHubBars(id, rows, denominator) {
   }
   for (const row of rows) {
     const li = document.createElement('li');
+    const button = element('button', '', 'hub-bar-filter');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Show ' + row.label + ' saved alerts in SOC');
     const header = element('div', '', 'hub-bar-info');
     header.append(element('span', row.label), element('strong', row.count.toLocaleString()));
     const track = element('div', '', 'hub-bar-track');
     const fill = element('div', '', 'hub-bar-fill');
     fill.style.width = (denominator > 0 ? Math.max(0, Math.min(100, row.count / denominator * 100)) : 0) + '%';
     track.append(fill);
-    li.append(header, track);
+    button.append(header, track);
+    button.addEventListener('click', () => {
+      if (id === 'hub-status-bars') {
+        const match = HUB_STATUSES.find(item => item.label === row.label);
+        if (match) hubOpenFilteredSoc('status', match.name);
+      } else {
+        hubOpenFilteredSoc('class', row.label);
+      }
+    });
+    li.append(button);
     fragment.append(li);
   }
   list.replaceChildren(fragment);
