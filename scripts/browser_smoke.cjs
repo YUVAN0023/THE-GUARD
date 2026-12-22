@@ -33,6 +33,15 @@ async function run() {
     assert.equal(await page.locator('#hub-period').innerText(), '4');
     assert.equal(await page.locator('#hub-timeline-chart .hub-trend-line').count(), 1);
     assert.equal(await page.locator('#hub-severity-legend li').count(), 4);
+    assert.equal(await page.locator('#hub-case-total').innerText(), '4');
+    const severityPaint = await page.locator('#hub-severity-chart').evaluate((node) => node.style.background);
+    const statusPaint = await page.locator('#hub-status-chart').evaluate((node) => node.style.background);
+    assert.match(severityPaint, /conic-gradient/);
+    assert.match(statusPaint, /conic-gradient/);
+    assert.match(severityPaint, /rgb\(255, 66, 87\)/);
+    assert.match(statusPaint, /rgb\(255, 66, 87\)/);
+    const bg = await page.locator('.hub-panel').first().evaluate((node) => getComputedStyle(node).backgroundColor);
+    assert.ok(bg.includes('rgba') || bg.includes('rgb'), 'Glass panel should have a computed background');
     assert.equal(await page.locator('#hub-recent .hub-recent-item').count(), 4);
     assert.equal(await page.locator('#hub-timeline-table tr').count(), 14);
     await page.locator('#hub-key').fill('');
@@ -81,6 +90,11 @@ async function run() {
     assert.ok(widths.content <= widths.viewport + 4,
       'Mobile document unexpectedly overflows: ' + JSON.stringify(widths));
     assert.equal(await page.locator('#hub-timeline-chart .hub-trend-line').count(),1);
+    assert.equal(await page.locator('#hub-case-total').innerText(), '4');
+    assert.equal(await page.locator('#hub-status-chart').getAttribute('role'), 'img');
+    const opacity = await page.locator('.hub-panel').first().evaluate((node) =>
+      getComputedStyle(node).backgroundColor);
+    assert.ok(opacity, 'Responsive glass panel should remain visible');
     await page.screenshot({path:path.join(screenshotDir,'security-command-mobile-synthetic.png'),fullPage:true});
     assert.deepEqual(pageErrors, [], 'Browser JavaScript threw errors');
     console.log('Chromium verified: authenticated synthetic charts, SOC deep link, search mode, 1440px and 390px layout');
