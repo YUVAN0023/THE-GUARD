@@ -106,9 +106,11 @@ def verify(conn: sqlite3.Connection, alert_id: str, *, allow_pending_source: boo
         expected_seq += 1
     if not allow_pending_source and observed_sources != set(indexed):
         raise AuditIntegrityError("SOC event missing from audit chain")
-    alert = conn.execute("SELECT status FROM alerts WHERE id=?", (alert_id,)).fetchone()
+    alert = conn.execute("SELECT status,analyst_note FROM alerts WHERE id=?", (alert_id,)).fetchone()
     if check_current_status and alert and records and records[-1]["new_status"] != alert["status"]:
         raise AuditIntegrityError("Alert status differs from last recorded audit state")
+    if check_current_status and alert and source_rows and alert["analyst_note"] != source_rows[-1]["note"]:
+        raise AuditIntegrityError("Current analyst note differs from last recorded activity")
     return {
         "verified": True,
         "event_count": len(records),
