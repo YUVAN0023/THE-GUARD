@@ -188,6 +188,7 @@ def sanitized_events(conn: sqlite3.Connection, alert_id: str) -> list[dict]:
     verify(conn, alert_id)
     return [
         {
+            "alert_id": row["alert_id"],
             "sequence": row["sequence"],
             "occurred_at": row["occurred_at"],
             "action": row["action"],
@@ -195,6 +196,7 @@ def sanitized_events(conn: sqlite3.Connection, alert_id: str) -> list[dict]:
             "new_status": row["new_status"],
             "note_sha256": row["note_sha256"],
             "origin": row["origin"],
+            "source_event_id": row["source_event_id"],
             "previous_hash": row["previous_hash"],
             "entry_hash": row["entry_hash"],
         }
