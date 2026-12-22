@@ -362,7 +362,7 @@ def evidence_snapshot(alert_id: str, *, include_notes: bool = False) -> dict | N
 CSV_FIELDS = (
     "id", "created_at", "updated_at", "status", "severity",
     "reported_label", "predicted_class", "risk_score", "risk_index",
-    "configuration_sha256", "source",
+    "configuration_sha256", "source", "audit_head_sha256", "audit_event_count",
 )
 
 
@@ -411,7 +411,11 @@ def export_csv(*, status: str | None = None, severity: str | None = None,
                 previous_status=row["status"], new_status=row["status"],
                 note="csv_summary_redacted",
             )
-            writer.writerow([_safe_spreadsheet(row[key]) for key in CSV_FIELDS])
+            verified = soc_audit.verify(conn, row["id"])
+            writer.writerow(
+                [_safe_spreadsheet(row[key]) for key in CSV_FIELDS[:-2]] +
+                [verified["head_sha256"], verified["event_count"]]
+            )
     content = buf.getvalue()
     return {
         "content": content,
