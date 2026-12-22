@@ -491,16 +491,51 @@ function renderSocList(result) {
   byId('soc-prev').disabled = result.offset === 0;
   byId('soc-next').disabled = result.offset + result.limit >= result.total;
 }
+function socFilters() {
+  const selection = {
+    status: byId('soc-status-filter').value || null,
+    severity: byId('soc-severity-filter').value || null,
+    q: byId('soc-search').value.trim(),
+    sort_by: byId('soc-sort').value,
+    direction: byId('soc-direction').value
+  };
+  const from = byId('soc-from').value;
+  const to = byId('soc-to').value;
+  if (from) {
+    const start = new Date(from);
+    if (!Number.isFinite(start.getTime())) throw new Error('Invalid start date.');
+    selection.created_after = start.toISOString();
+  }
+  if (to) {
+    const end = new Date(to);
+    if (!Number.isFinite(end.getTime())) throw new Error('Invalid end date.');
+    selection.created_before = end.toISOString();
+  }
+  if (from && to && selection.created_after > selection.created_before) {
+    throw new Error('End date must be later than start date.');
+  }
+  const min = byId('soc-risk-min').value.trim();
+  const max = byId('soc-risk-max').value.trim();
+  if (min) selection.min_risk = Number(min);
+  if (max) selection.max_risk = Number(max);
+  if ((min && (!Number.isFinite(selection.min_risk) || selection.min_risk < 0 || selection.min_risk > 100)) ||
+      (max && (!Number.isFinite(selection.max_risk) || selection.max_risk < 0 || selection.max_risk > 100)) ||
+      (min && max && selection.min_risk > selection.max_risk)) {
+    throw new Error('Risk range must be between 0 and 100, minimum ≤ maximum.');
+  }
+  return selection;
+}
+function socQuery(filters, offset) {
+  const query = new URLSearchParams({limit: String(SOC_PAGE_SIZE), offset: String(offset)});
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== null && value !== undefined && value !== '') query.set(key, String(value));
+  }
+  return query;
+}
 async function refreshSoc() {
   setSocMessage('Loading local alert history…');
-  const query = new URLSearchParams({limit: String(SOC_PAGE_SIZE), offset: String(socOffset)});
-  const status = byId('soc-status-filter').value;
-  const severity = byId('soc-severity-filter').value;
-  const search = byId('soc-search').value.trim();
-  if (status) query.set('status', status);
-  if (severity) query.set('severity', severity);
-  if (search) query.set('q', search);
   try {
+    const query = socQuery(socFilters(), socOffset);
     const [stats, alerts] = await Promise.all([
       socRequest('/api/v1/soc/stats'),
       socRequest('/api/v1/soc/alerts?' + query.toString())
@@ -535,6 +570,16 @@ async function openSocAlert(id) {
     ' · IF percentile ' + record.isolation_percentile.toFixed(6));
   const identity = element('small', 'Alert ' + record.id +
     ' · Model fingerprint ' + record.configuration_sha256.slice(0, 16) + '…');
+  const integrity = record.audit_integrity;
+  const integrityInfo = element(
+    'p',
+    integrity.verified ? 'AUDIT VERIFIED · ' + integrity.event_count +
+      ' locally chained entries' + (integrity.legacy_events ? ' · ' +
+      integrity.legacy_events + ' historical entries imported without prior attestation' : '') :
+      'Audit verification unavailable',
+    'soc-integrity'
+  );
+  byId('soc-evidence-message').textContent = '';
   const timeline = element('ol', '', 'soc-event-list');
   for (const event of record.events) {
     const line = element('li');
@@ -544,7 +589,7 @@ async function openSocAlert(id) {
     if (event.note) line.append(element('p', event.note));
     timeline.append(line);
   }
-  detail.replaceChildren(heading, source, score, explanation, anomaly, identity,
+  detail.replaceChildren(heading, source, score, explanation, anomaly, identity, integrityInfo,
     element('h4', 'Activity timeline'), timeline);
   byId('soc-report').replaceChildren();
   document.querySelectorAll('.soc-alert-row').forEach((button) => {
@@ -562,6 +607,88 @@ byId('soc-filters').addEventListener('submit', (event) => {
   socOffset = 0;
   refreshSoc().catch(() => {});
 });
+byId('soc-reset-filters').addEventListener('click', () => {
+  byId('soc-filters').reset();
+  socOffset = 0;
+  refreshSoc().catch(() => {});
+});
+
+function downloadSocFile(filename, content, type) {
+  // Files are created locally in the browser; no external upload occurs.
+  const url = URL.createObjectURL(new Blob([content], {type}));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+byId('soc-export-csv').addEventListener('click', async () => {
+  const button = byId('soc-export-csv');
+  button.disabled = true;
+  setSocMessage('Preparing limited redacted alert CSV…');
+  try {
+    const filter = {...socFilters(), limit: 100};
+    const result = await socRequest('/api/v1/soc/alerts/export/csv', 'POST', filter);
+    downloadSocFile(result.filename, result.content, result.media_type);
+    setSocMessage('Downloaded ' + result.exported_count + ' alert summaries · SHA-256 ' +
+      result.sha256.slice(0, 16) + '…' +
+      (result.truncated ? ' · more matches exist; refine filters to export them.' : '') +
+      ' · export recorded in local audit.');
+    if (socCurrentId) await openSocAlert(socCurrentId);
+  } catch (error) {
+    setSocMessage('CSV export unavailable: ' + error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+byId('soc-evidence-json').addEventListener('click', async () => {
+  if (!socCurrentId) return;
+  const button = byId('soc-evidence-json');
+  button.disabled = true;
+  const message = byId('soc-evidence-message');
+  message.textContent = 'Preparing local case snapshot…';
+  try {
+    const include = byId('soc-export-notes').checked;
+    const result = await socRequest(
+      '/api/v1/soc/alerts/' + encodeURIComponent(socCurrentId) + '/evidence',
+      'POST', {include_notes: include}
+    );
+    downloadSocFile(result.filename, JSON.stringify(result, null, 2) + '\n',
+                    'application/json;charset=utf-8');
+    await openSocAlert(socCurrentId);
+    message.textContent = 'Export downloaded · SHA-256 ' +
+      result.payload_sha256.slice(0, 20) + '… · ' +
+      (result.notes_included ? 'analyst notes explicitly included' : 'notes redacted') +
+      ' · local audit entry recorded. Not a legal chain of custody.';
+  } catch (error) {
+    message.textContent = 'Evidence export failed: ' + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+byId('soc-audit-verify').addEventListener('click', async () => {
+  if (!socCurrentId) return;
+  const message = byId('soc-evidence-message');
+  message.textContent = 'Verifying local alert history…';
+  try {
+    const result = await socRequest(
+      '/api/v1/soc/alerts/' + encodeURIComponent(socCurrentId) + '/audit'
+    );
+    message.textContent = result.integrity.verified
+      ? 'LOCAL CHAIN VERIFIED · ' + result.integrity.event_count +
+        ' entries · head ' + result.integrity.head_sha256.slice(0, 20) +
+        '… · legacy imports ' + result.integrity.legacy_events +
+        '. This is not an independent signature.'
+      : 'Local history is not verified. Do not rely on this record.';
+  } catch (error) {
+    message.textContent = 'INTEGRITY CHECK FAILED · ' + error.message;
+  }
+});
+
 byId('soc-prev').addEventListener('click', () => {
   socOffset = Math.max(0, socOffset - SOC_PAGE_SIZE);
   refreshSoc().catch(() => {});
