@@ -28,6 +28,7 @@ The repository now contains a **local-only demonstration** of:
 - Risk fusion utilities, multiclass XGBoost TreeSHAP margin attribution utilities, and a leakage audit scaffold.
 - **Network analysis UI** with one-click navigation, JSON upload, authenticated 70-feature schema and genuine model outputs (no live packet capture). Disabled until configured; the other research tools remain available.
 - **Phase 3B SOC:** SQLite-backed local alert history for model-positive detections, severity and status filters, timestamped analyst decisions, and human-reviewed draft incident reports. [Usage and limits](docs/phase3b-soc.md).
+- **Phase 5A SOC investigations:** Advanced time/risk/severity search, redacted JSON and bounded CSV evidence downloads, append-only per-alert local hash-chain audit, integrity verification and legacy SQLite event migration. This is not a signed, independently trusted chain of custody. [Research workflow and safeguards](docs/phase5a-soc-investigations.md).
 - **Phase 4 offline ingestion:** Header-only classic PCAP inspection with bounded local progress and no raw-PCAP model inference. Full external 70-feature JSON can reuse the frozen detector and SOC; semantic feature compatibility remains unproven. [Design and limitations](docs/phase4-ingestion.md).
 - **Phase 4B extractor compatibility research:** Pinned 70-feature inventory, strict CICFlowMeter CSV column importer, hashed flow-identity alignment, real capture/CSV/JAR SHA-256 provenance reports, and gated numerical comparison. Raw-PCAP-to-model scoring remains **blocked** without trusted reference captures and external parity evidence. [Protocol and research](docs/phase4b-cicflowmeter-compatibility.md).
 - **Phase 4C pinned Java extractor:** Reproducible Windows CICFlowMeter V4 runner, historical 85-column vs V4 84-column layout diagnosis and a strictly optional 69-shared-field comparison. The historical second forward-header field is not invented and raw-PCAP model scoring stays blocked. [Windows setup and audit](docs/phase4c-pinned-extractor.md).
@@ -71,6 +72,22 @@ Each saved alert has a searchable investigation history, analyst status and
 timestamped notes; selected alerts can produce **unsubmitted** incident-report
 drafts. No real-time packet ingestion or user authentication system exists.
 See [the Phase 3B guide](docs/phase3b-soc.md).
+
+### Phase 5A — SOC evidence and local audit trail
+
+Use [the SOC tab](http://127.0.0.1:8000/#soc) to filter alerts by
+status, severity, date/time and risk index. Advanced filters stay folded
+until needed. For a selected alert, the investigator can verify its local
+SHA-256 audit chain, export redacted evidence as JSON, and opt in to notes
+when appropriate. Up to 100 filtered alert summaries can be exported
+as spreadsheet-safe CSV. The original Phase 3B SQLite database is migrated
+in place, with old events explicitly marked as unauthenticated legacy imports.
+
+The demo key does **not** provide multi-user identity or production
+authorization. A local SHA-256 ledger is **not** immutable external storage,
+an authenticated signature, trusted timestamping or legal chain of custody.
+All exports and case drafts remain local and require human judgment.
+See [Phase 5A documentation](docs/phase5a-soc-investigations.md).
 
 ### Phase 4 — Offline Capture Lab
 
