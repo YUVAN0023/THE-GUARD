@@ -425,5 +425,5 @@ def export_csv(*, status: str | None = None, severity: str | None = None,
         "matching_total": matches["total"],
         "truncated": matches["total"] > len(selected),
         "fields": list(CSV_FIELDS),
-        "audit_recorded": True,
+        "audit_recorded": bool(selected),
     }
