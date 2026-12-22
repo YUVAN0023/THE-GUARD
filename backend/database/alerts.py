@@ -75,6 +75,12 @@ def _db():
         conn.execute("PRAGMA foreign_keys = ON")
         conn.execute("PRAGMA journal_mode = WAL")
         conn.executescript(SCHEMA)
+        from backend.database import soc_audit
+        conn.executescript(soc_audit.SCHEMA)
+        # Explicit transaction keeps legacy migration and all subsequent
+        # SOC writes atomic. BEGIN IMMEDIATE serializes local writers.
+        conn.execute("BEGIN IMMEDIATE")
+        soc_audit.migrate_legacy(conn)
         yield conn
         conn.commit()
     except BaseException:
@@ -141,17 +147,26 @@ def save_alerts(detections: list[dict]) -> list[str | None]:
                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             records,
         )
-        conn.executemany(
-            """INSERT INTO alert_events
-               (alert_id,occurred_at,action,previous_status,new_status,note)
-               VALUES (?,?,'DETECTED',NULL,'NEW','')""",
-            [(identifier, timestamp) for identifier in ids if identifier is not None],
-        )
+        from backend.database import soc_audit
+        for identifier in (i for i in ids if i is not None):
+            cursor = conn.execute(
+                """INSERT INTO alert_events
+                   (alert_id,occurred_at,action,previous_status,new_status,note)
+                   VALUES (?,?,'DETECTED',NULL,'NEW','')""",
+                (identifier, timestamp),
+            )
+            soc_audit.append(
+                conn, identifier, occurred_at=timestamp, action="DETECTED",
+                previous_status=None, new_status="NEW", source_event_id=cursor.lastrowid,
+            )
     return ids
 
 
 def list_alerts(*, status: str | None = None, severity: str | None = None,
-                search: str = "", limit: int = 25, offset: int = 0) -> dict:
+                search: str = "", limit: int = 25, offset: int = 0,
+                created_after: str | None = None, created_before: str | None = None,
+                min_risk: float | None = None, max_risk: float | None = None,
+                sort_by: str = "created_at", direction: str = "desc") -> dict:
     """SQL parameters + API-level enum constraints; newest alerts first."""
     conditions = []
     params: list = []
@@ -170,16 +185,43 @@ def list_alerts(*, status: str | None = None, severity: str | None = None,
         escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
         conditions.append("(reported_label LIKE ? ESCAPE '\\' OR predicted_class LIKE ? ESCAPE '\\' OR id LIKE ? ESCAPE '\\')")
         params.extend([f"%{escaped}%"] * 3)
+    if created_after is not None:
+        conditions.append("created_at >= ?")
+        params.append(created_after)
+    if created_before is not None:
+        conditions.append("created_at <= ?")
+        params.append(created_before)
+    if (min_risk is not None and (not math.isfinite(min_risk) or not 0 <= min_risk <= 100)) or (
+        max_risk is not None and (not math.isfinite(max_risk) or not 0 <= max_risk <= 100)
+    ):
+        raise ValueError("Invalid risk range")
+    if min_risk is not None and max_risk is not None and min_risk > max_risk:
+        raise ValueError("Minimum risk exceeds maximum risk")
+    if created_after is not None and created_before is not None and created_after > created_before:
+        raise ValueError("Start date is after end date")
+    if min_risk is not None:
+        conditions.append("risk_index >= ?")
+        params.append(min_risk)
+    if max_risk is not None:
+        conditions.append("risk_index <= ?")
+        params.append(max_risk)
+    columns = {"created_at": "created_at", "updated_at": "updated_at",
+               "risk_index": "risk_index", "severity": "CASE severity WHEN 'CRITICAL' THEN 4 WHEN 'HIGH' THEN 3 WHEN 'MEDIUM' THEN 2 ELSE 1 END"}
+    if sort_by not in columns or direction not in ("asc", "desc"):
+        raise ValueError("Unsupported alert sort")
+    if not 1 <= limit <= 100 or not 0 <= offset <= 100000:
+        raise ValueError("Invalid pagination")
     where = " WHERE " + " AND ".join(conditions) if conditions else ""
+    order = " ORDER BY " + columns[sort_by] + " " + direction.upper() + ", created_at DESC, id DESC"
     with _db() as conn:
         count = conn.execute("SELECT COUNT(*) AS count FROM alerts" + where, params).fetchone()["count"]
         rows = conn.execute(
             "SELECT * FROM alerts" + where +
-            " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+            order + " LIMIT ? OFFSET ?",
             [*params, limit, offset],
         ).fetchall()
     return {"items": [dict(row) for row in rows], "total": count,
-            "limit": limit, "offset": offset}
+            "limit": limit, "offset": offset, "sort_by": sort_by, "direction": direction}
 
 
 def alert_stats() -> dict:
@@ -205,7 +247,11 @@ def get_alert(alert_id: str) -> dict | None:
             "SELECT occurred_at,action,previous_status,new_status,note FROM alert_events "
             "WHERE alert_id=? ORDER BY id", (alert_id,)
         ).fetchall()
-    return {**dict(row), "events": [dict(item) for item in events]}
+        from backend.database import soc_audit
+        integrity = soc_audit.verify(conn, alert_id)
+        ledger = soc_audit.sanitized_events(conn, alert_id)
+    return {**dict(row), "events": [dict(item) for item in events],
+            "audit_integrity": integrity, "audit_events": ledger}
 
 
 def update_alert(alert_id: str, *, status: str, note: str = "") -> dict | None:
@@ -223,10 +269,88 @@ def update_alert(alert_id: str, *, status: str, note: str = "") -> dict | None:
             "UPDATE alerts SET status=?, analyst_note=?, updated_at=? WHERE id=?",
             (status, note, now, alert_id)
         )
-        conn.execute(
+        cursor = conn.execute(
             """INSERT INTO alert_events
                (alert_id,occurred_at,action,previous_status,new_status,note)
                VALUES (?,?,?,?,?,?)""",
             (alert_id, now, action, old["status"], status, note),
         )
+        from backend.database import soc_audit
+        soc_audit.append(
+            conn, alert_id, occurred_at=now, action=action,
+            previous_status=old["status"], new_status=status,
+            note=note, source_event_id=cursor.lastrowid,
+        )
     return get_alert(alert_id)
+
+
+def record_action(alert_id: str, action: str, *, detail: str = "") -> dict | None:
+    """Record a local draft or export operation without storing document bytes."""
+    if action not in ("DRAFT_CREATED", "EVIDENCE_EXPORTED"):
+        raise ValueError("Unsupported auditable action")
+    if len(detail) > 120:
+        raise ValueError("Action descriptor too long")
+    with _db() as conn:
+        row = conn.execute("SELECT status FROM alerts WHERE id=?", (alert_id,)).fetchone()
+        if row is None:
+            return None
+        from backend.database import soc_audit
+        soc_audit.append(
+            conn, alert_id, occurred_at=_utc_now(), action=action,
+            previous_status=row["status"], new_status=row["status"],
+            note=detail,
+        )
+        return soc_audit.verify(conn, alert_id)
+
+
+def evidence_snapshot(alert_id: str, *, include_notes: bool = False) -> dict | None:
+    """Create one local evidence snapshot; log export before taking its hash.
+
+    Default is redacted: no note bodies, flow feature vectors, IPs, PCAP,
+    payment information, credentials or API keys. The digest is unauthenticated
+    and serves only as a local integrity checksum.
+    """
+    with _db() as conn:
+        row = conn.execute("SELECT * FROM alerts WHERE id=?", (alert_id,)).fetchone()
+        if row is None:
+            return None
+        from backend.database import soc_audit
+        soc_audit.verify(conn, alert_id)
+        soc_audit.append(
+            conn, alert_id, occurred_at=_utc_now(), action="EVIDENCE_EXPORTED",
+            previous_status=row["status"], new_status=row["status"],
+            note="json;include_notes=" + str(bool(include_notes)).lower(),
+        )
+        # Safelist fields explicitly; don't export future DB columns accidentally.
+        allowed = (
+            "id", "created_at", "updated_at", "status", "severity",
+            "predicted_class", "reported_label", "risk_score", "risk_index",
+            "xgboost_attack_score", "autoencoder_percentile",
+            "isolation_percentile", "configuration_sha256", "source",
+        )
+        selected = {field: row[field] for field in allowed}
+        history = []
+        for item in conn.execute(
+            "SELECT occurred_at,action,previous_status,new_status,note "
+            "FROM alert_events WHERE alert_id=? ORDER BY id", (alert_id,)
+        ):
+            event = {
+                "occurred_at": item["occurred_at"],
+                "action": item["action"],
+                "previous_status": item["previous_status"],
+                "new_status": item["new_status"],
+                "note_sha256": soc_audit.note_digest(item["note"]),
+            }
+            if include_notes:
+                event["note"] = item["note"]
+            history.append(event)
+        if include_notes:
+            selected["analyst_note"] = row["analyst_note"]
+        return {
+            "schema_version": 1,
+            "alert": selected,
+            "history": history,
+            "audit_integrity": soc_audit.verify(conn, alert_id),
+            "audit_events": soc_audit.sanitized_events(conn, alert_id),
+            "safeguard": "Local research-only evidence; not a validated incident or chain of custody.",
+        }
