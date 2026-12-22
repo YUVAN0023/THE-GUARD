@@ -15,7 +15,7 @@
     <header class="site-header">
       <a href="#overview" class="wordmark" aria-label="THE GUARD — go to overview"><span class="brand-icon" aria-hidden="true">G<span>/</span></span><span class="brand-name">THE GUARD<span class="brand-asterisk">✳</span></span></a>
       <nav class="global-nav" aria-label="Main navigation">
-        <a href="#overview" class="nav-link active" data-view="overview">Home</a>
+        <a href="#overview" class="nav-link active" data-view="overview">Dashboard</a>
         <a href="#network" class="nav-link" data-view="network">Network analysis</a>
         <a href="#ingestion" class="nav-link" data-view="ingestion">Capture lab</a>
         <a href="#soc" class="nav-link" data-view="soc">SOC</a>
@@ -27,55 +27,104 @@
     </header>
 
     <main id="main">
-      <section class="view" id="overview" data-panel="overview" aria-labelledby="overview-heading">
-        <div class="hero">
-          <div class="hero-inner">
-            <div class="hero-copy">
-              <p class="eyeline"><span class="eyeline-mark"></span> SECURITY RESEARCH SYSTEM <span class="eyeline-index">/ 001</span></p>
-              <h1 id="overview-heading"><span>STAY</span><span>ONE STEP</span><span class="headline-flip">AHEAD<span class="hero-period">.</span></span></h1>
-              <p class="hero-description">A sharper way to investigate signals, assess transaction risks and prepare incident evidence. Built for analysts, not dashboards.</p>
-              <div class="hero-actions">
-                <a class="action-primary" href="#fraud"><span>Open workspace</span><span class="action-arrow" aria-hidden="true">↗</span></a>
-                <a class="action-text" href="#intelligence">Explore intelligence <span aria-hidden="true">↗</span></a>
-              </div>
+      <section class="view hub-overview" id="overview" data-panel="overview" aria-labelledby="overview-heading">
+        <div class="hub-shell">
+          <div class="hub-banner">
+            <div class="hub-banner-left"><span class="hub-mark" aria-hidden="true">G<span>/</span></span>
+              <span class="hub-system">THE GUARD <b>/</b> LOCAL SECURITY WORKSPACE</span>
             </div>
-            <div class="hero-visual" aria-hidden="true">
-              <div class="visual-disc">
-                <div class="disc-outer"></div><div class="disc-middle"></div><div class="disc-inner"></div>
-                <div class="radar-axis radar-axis-x"></div><div class="radar-axis radar-axis-y"></div>
-                <div class="radar-orbit"><span class="orbit-node"></span></div>
-                <div class="central-emblem"><span>G</span><i></i></div>
+            <div class="hub-banner-right"><span class="hub-status-square" aria-hidden="true"></span> OFFLINE RESEARCH MODE <span class="hub-banner-divider">/</span><span id="today-label">LOCAL INSTANCE</span></div>
+          </div>
+          <div class="hub-top">
+            <div class="hub-intro">
+              <p class="hub-overline"><span>01</span> / OPERATIONS OVERVIEW</p>
+              <h1 id="overview-heading">SECURITY<span>COMMAND.</span></h1>
+              <p>A practical command center for saved network detections, investigations, and evidence. Every chart comes from your local SOC database—not a fabricated live feed.</p>
+              <div class="hub-short-links"><a href="#soc">Open investigations <span aria-hidden="true">↗</span></a><a href="#network">Analyze a flow <span aria-hidden="true">↗</span></a></div>
+            </div>
+            <div class="hub-access">
+              <div class="hub-access-heading"><span>SESSION / LOCAL</span><span class="hub-access-flag">AUTH REQUIRED</span></div>
+              <label for="hub-key">SOC research key</label>
+              <div class="hub-key-row">
+                <input id="hub-key" type="password" minlength="16" autocomplete="off" spellcheck="false" placeholder="Local GUARD_DEMO_API_KEY">
+                <button id="hub-sync" type="button">Load data <span aria-hidden="true">↗</span></button>
               </div>
-              <div class="visual-caption visual-caption-top"><span>ANALYSIS /</span> RESEARCH MODE</div>
-              <div class="visual-caption visual-caption-bottom">SIGNAL. CONTEXT. RESPONSE.</div>
-              <span class="visual-corner corner-tr"></span><span class="visual-corner corner-bl"></span>
+              <button type="button" id="hub-use-network-key" class="hub-key-import">Use key from Network Analysis</button>
+              <p id="hub-status" class="hub-access-status" role="status" aria-live="polite">Enter your local key to load real alert history. Nothing is stored in your browser.</p>
             </div>
           </div>
-          <div class="hero-bottom"><span><i></i> THE GUARD / LOCAL INSTANCE</span><span id="today-label">RESEARCH BUILD</span><a href="#tool-index">SCROLL TO TOOLS <span aria-hidden="true">↓</span></a></div>
-        </div>
 
-        <div class="tool-index" id="tool-index">
-          <div class="section-top"><p class="section-eyebrow">01 / WHAT YOU CAN DO</p><h2>Choose your <em>next move.</em></h2><p>Six direct workspaces. No hunting through menus.</p></div>
-          <div class="entry-grid">
-            <a class="entry entry-network" href="#network"><span class="entry-top"><span>01 / DETECT</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">⌁</span><h3>Network<br>analysis</h3><p>Run frozen, evaluated models on extracted flow features.</p></div><span class="entry-footer">OPEN NETWORK LAB <span aria-hidden="true">→</span></span></a>
-            <a class="entry entry-capture" href="#ingestion"><span class="entry-top"><span>02 / INSPECT</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">⌁</span><h3>Capture<br>lab</h3><p>Inspect authorized PCAPs and check extracted-flow compatibility.</p></div><span class="entry-footer">OPEN CAPTURE LAB <span aria-hidden="true">→</span></span></a>
-            <a class="entry entry-soc" href="#soc"><span class="entry-top"><span>02 / INVESTIGATE</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">⊞</span><h3>Security<br>operations</h3><p>Review saved alerts, triage investigations and draft incidents.</p></div><span class="entry-footer">OPEN SOC WORKSPACE <span aria-hidden="true">→</span></span></a>
-            <a class="entry entry-first" href="#fraud"><span class="entry-top"><span>01 / ASSESS</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">↘</span><h3>Transaction<br>analysis</h3><p>Investigate synthetic UPI activity with transparent screening rules.</p></div><span class="entry-footer">OPEN ASSESSMENT <span aria-hidden="true">→</span></span></a>
-            <a class="entry entry-second" href="#intelligence"><span class="entry-top"><span>02 / RESEARCH</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">◎</span><h3>Threat<br>intelligence</h3><p>Find relevant CERT-In, RBI and MITRE source references.</p></div><span class="entry-footer">SEARCH SOURCES <span aria-hidden="true">→</span></span></a>
-            <a class="entry entry-third" href="#incident"><span class="entry-top"><span>03 / DOCUMENT</span><span class="entry-arrow" aria-hidden="true">↗</span></span><div class="entry-center"><span class="entry-icon" aria-hidden="true">≡</span><h3>Incident<br>reports</h3><p>Turn investigation notes into structured drafts for human review.</p></div><span class="entry-footer">START REPORT <span aria-hidden="true">→</span></span></a>
+          <section aria-labelledby="hub-kpis-label" class="hub-kpi-area">
+            <div class="hub-section-heading"><h2 id="hub-kpis-label">CURRENT PICTURE</h2><span>MODEL-POSITIVE ALERTS / SAVED ONLY</span></div>
+            <div class="hub-kpis">
+              <div class="hub-kpi"><span class="hub-kpi-index">01 / ALL TIME</span><strong id="hub-total">—</strong><div><b>SAVED ALERTS</b><small>Persistent local records</small></div></div>
+              <div class="hub-kpi"><span class="hub-kpi-index">02 / OPEN CASES</span><strong id="hub-open">—</strong><div><b>NEED REVIEW</b><small>New + investigating</small></div></div>
+              <div class="hub-kpi"><span class="hub-kpi-index">03 / SEVERITY</span><strong id="hub-high">—</strong><div><b>HIGH / CRITICAL</b><small>All saved records</small></div></div>
+              <div class="hub-kpi hub-kpi-accent"><span class="hub-kpi-index">04 / SELECTED WINDOW</span><strong id="hub-period">—</strong><div><b>RECENTLY RECORDED</b><small id="hub-period-caption">Past 14 UTC days</small></div></div>
+            </div>
+          </section>
+
+          <div class="hub-visual-grid">
+            <section class="hub-panel hub-timeline-panel" aria-labelledby="hub-timeline-label">
+              <header class="hub-panel-head"><div><span class="hub-panel-kicker">CHART 01 / VOLUME</span><h2 id="hub-timeline-label">Detection history</h2></div>
+                <label class="hub-range-label">Window <select id="hub-range"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="30">30 days</option></select></label>
+              </header>
+              <p class="hub-chart-subtitle">UTC dates · one count per locally saved flagged flow · not network traffic volume</p>
+              <div class="hub-svg-wrap"><svg id="hub-timeline-chart" class="hub-timeline-chart" viewBox="0 0 920 270" role="img" aria-label="No data loaded. Daily saved alert counts will appear here." preserveAspectRatio="xMidYMid meet"></svg>
+                <p id="hub-timeline-empty" class="hub-chart-empty">Connect the local SOC to plot detection history.</p>
+              </div>
+              <div class="hub-chart-footer"><span>DATA SOURCE / LOCAL SQLITE</span><span id="hub-timeline-sum">AWAITING DATA</span></div>
+              <details class="hub-data-details"><summary>View accessible daily data table</summary>
+                <table><thead><tr><th scope="col">UTC date</th><th scope="col">Saved alerts</th></tr></thead><tbody id="hub-timeline-table"><tr><td colspan="2">No data loaded</td></tr></tbody></table>
+              </details>
+            </section>
+
+            <section class="hub-panel hub-severity-panel" aria-labelledby="hub-severity-label">
+              <header class="hub-panel-head"><div><span class="hub-panel-kicker">CHART 02 / EXPOSURE</span><h2 id="hub-severity-label">Severity mix</h2></div><span class="hub-subtle-tag">ALL TIME</span></header>
+              <p class="hub-chart-subtitle">Classification assigned by frozen research detector</p>
+              <div class="hub-donut-area"><div id="hub-severity-chart" class="hub-donut" role="img" aria-label="Severity distribution unavailable."><div class="hub-donut-core"><strong id="hub-severity-total">—</strong><small>FLAGGED</small></div></div>
+                <ul id="hub-severity-legend" class="hub-severity-legend" aria-label="Severity distribution"><li>Load local SOC records to see the breakdown.</li></ul>
+              </div>
+              <p class="hub-panel-note">Severities are screening labels, not confirmed incidents.</p>
+            </section>
+          </div>
+
+          <div class="hub-detail-grid">
+            <section class="hub-panel hub-status-panel" aria-labelledby="hub-status-label"><header class="hub-panel-head"><div><span class="hub-panel-kicker">CHART 03 / CASELOAD</span><h2 id="hub-status-label">Investigation status</h2></div><a class="hub-mini-link" href="#soc">Triage ↗</a></header>
+              <ul id="hub-status-bars" class="hub-bars" aria-label="Investigation case counts"><li class="hub-placeholder">Connect to see investigation counts.</li></ul>
+            </section>
+            <section class="hub-panel hub-classes-panel" aria-labelledby="hub-classes-label"><header class="hub-panel-head"><div><span class="hub-panel-kicker">CHART 04 / CLASSES</span><h2 id="hub-classes-label">Top detections</h2></div><span class="hub-subtle-tag">SAVED LABELS</span></header>
+              <ol id="hub-class-bars" class="hub-bars" aria-label="Top saved attack classes"><li class="hub-placeholder">Connect to see class frequency.</li></ol>
+            </section>
+            <section class="hub-panel hub-recent-panel" aria-labelledby="hub-recent-label"><header class="hub-panel-head"><div><span class="hub-panel-kicker">QUEUE / NEWEST</span><h2 id="hub-recent-label">Recent alerts</h2></div><a class="hub-mini-link" href="#soc">View all ↗</a></header>
+              <div id="hub-recent" class="hub-recent-list"><p class="hub-placeholder">Recent local investigations will appear here after authentication.</p></div>
+            </section>
+          </div>
+
+          <div class="hub-lower-grid">
+            <section class="hub-readiness" aria-labelledby="readiness-heading">
+              <div class="hub-section-heading"><h2 id="readiness-heading">SYSTEM STATE<span class="green-dot" id="api-indicator"></span></h2><span>EXPLICITLY OFFLINE</span></div>
+              <div class="hub-readiness-rows">
+                <div><span>API SERVER</span><strong id="health-metric">Checking</strong></div>
+                <div><span>FROZEN NETWORK MODEL</span><strong id="ml-metric">Not configured</strong></div>
+                <div><span>PCAP → MODEL</span><strong>Blocked / parity unverified</strong></div>
+                <div><span>FRAUD ENGINE</span><strong>Transparent rules only</strong></div>
+              </div>
+              <p>No live intrusion-detection claim. Model scores and chart counts are research records, not risk probabilities or legal determinations.</p>
+            </section>
+            <nav class="hub-tools" id="tool-index" aria-label="Research workspaces">
+              <div class="hub-section-heading"><h2>WORKSPACES</h2><span>DIRECT ACCESS</span></div>
+              <div class="hub-tool-links">
+                <a href="#network"><span>01</span><strong>Network analysis</strong><b aria-hidden="true">↗</b></a>
+                <a href="#ingestion"><span>02</span><strong>Capture lab</strong><b aria-hidden="true">↗</b></a>
+                <a href="#soc"><span>03</span><strong>SOC investigations</strong><b aria-hidden="true">↗</b></a>
+                <a href="#fraud"><span>04</span><strong>Transaction screening</strong><b aria-hidden="true">↗</b></a>
+                <a href="#intelligence"><span>05</span><strong>Threat intelligence</strong><b aria-hidden="true">↗</b></a>
+                <a href="#incident"><span>06</span><strong>Incident drafts</strong><b aria-hidden="true">↗</b></a>
+              </div>
+            </nav>
           </div>
         </div>
-
-        <section class="readiness" aria-labelledby="readiness-heading">
-          <div class="readiness-top"><div><span class="section-eyebrow">02 / PLATFORM</span><h2 id="readiness-heading">System readiness<span class="green-dot" id="api-indicator"></span></h2></div><span class="readiness-aside">CURRENT ENVIRONMENT / NO LIVE MONITORING</span></div>
-          <div class="readiness-grid">
-            <div class="readiness-item"><span>API SERVICE</span><strong id="health-metric">Checking</strong><small>Local development server</small></div>
-            <div class="readiness-item"><span>NETWORK DETECTION</span><strong id="ml-metric">Not configured</strong><small>Frozen v2 model · local only</small></div>
-            <div class="readiness-item"><span>TRANSACTION ENGINE</span><strong>Rules baseline</strong><small>Not a trained fraud classifier</small></div>
-            <div class="readiness-item"><span>KNOWLEDGE</span><strong>Reference search</strong><small>Official-source summaries</small></div>
-          </div>
-          <p class="research-notice"><span aria-hidden="true">ⓘ</span> Research prototype. No live network traffic is monitored; risk scores are not payment authorization decisions.</p>
-        </section>
       </section>
 
       <section class="view workspace-view" id="network" data-panel="network" aria-labelledby="network-title" hidden>
