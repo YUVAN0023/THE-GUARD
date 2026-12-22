@@ -370,3 +370,19 @@ def test_missing_detection_activity_is_not_silently_accepted(env):
     assert client.get(BASE + "/alerts/" + alert_id, headers=headers()).status_code == 503
     assert client.post(BASE + "/alerts/" + alert_id + "/evidence",
                        headers=headers(), json={}).status_code == 503
+
+
+def test_empty_filtered_csv_is_header_only_and_does_not_create_audit(env):
+    client, _ = env
+    alert_id = seed()[0]
+    r = client.post(BASE + "/alerts/export/csv", headers=headers(), json={
+        "status": "FALSE_POSITIVE", "limit": 10,
+    })
+    assert r.status_code == 200
+    body = r.json()
+    assert body["exported_count"] == 0
+    assert body["matching_total"] == 0
+    assert body["audit_recorded"] is False
+    assert len(list(csv.reader(io.StringIO(body["content"])))) == 1
+    assert client.get(BASE + "/alerts/" + alert_id + "/audit",
+                      headers=headers()).json()["integrity"]["event_count"] == 1
