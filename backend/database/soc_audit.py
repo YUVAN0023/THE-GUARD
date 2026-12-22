@@ -139,6 +139,14 @@ def verify(conn: sqlite3.Connection, alert_id: str, *, allow_pending_source: boo
     if source_rows and not records and not allow_pending_source:
         raise AuditIntegrityError("Missing SOC audit history")
     model = conn.execute("SELECT * FROM alerts WHERE id=?", (alert_id,)).fetchone()
+    if model is not None and not source_rows:
+        raise AuditIntegrityError("Saved alert lacks original detection event")
+    if source_rows and (
+        source_rows[0]["action"] != "DETECTED"
+        or source_rows[0]["previous_status"] is not None
+        or source_rows[0]["new_status"] != "NEW"
+    ):
+        raise AuditIntegrityError("Invalid initial detection event")
     seal = conn.execute(
         "SELECT model_evidence_sha256,origin FROM soc_alert_seals WHERE alert_id=?", (alert_id,)
     ).fetchone()
