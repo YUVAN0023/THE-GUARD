@@ -33,12 +33,16 @@ def _parse_host(raw: str) -> tuple[str, int | None] | None:
         host, suffix = raw[:end + 1].lower(), raw[end + 1:]
         if suffix and not suffix.startswith(":"):
             return None
+        if suffix == ":":
+            return None
         port_str = suffix[1:] if suffix else ""
     else:
         if raw.count(":") > 1:
             return None
         host, sep, port_str = raw.partition(":")
         host = host.lower()
+        if sep and not port_str:
+            return None
         if not sep:
             port_str = ""
     if not host or host.endswith(".") or host not in LOOPBACK_HOSTS | {"testserver"}:
@@ -54,8 +58,12 @@ def _parse_host(raw: str) -> tuple[str, int | None] | None:
     return host, port
 
 
-def _allowed_origin(origin: str, host_header: str) -> bool:
-    """Disallow state-changing browser requests from unrelated sites."""
+def _allowed_origin(origin: str, host_header: str, request_scheme: str = "http") -> bool:
+    """Require exact browser origin (scheme, hostname, port).
+
+    An HTTPS origin is not the same origin as an HTTP endpoint, even if
+    the hostname and explicit port happen to match.
+    """
     if not origin or origin == "null" or "," in origin:
         return False
     try:
@@ -66,10 +74,12 @@ def _allowed_origin(origin: str, host_header: str) -> bool:
             return False
         # Case-insensitive host names; ports must match (default HTTP 80,
         # default HTTPS 443) to prevent browser-origin confusion.
-        request_port = original_host[1] if original_host[1] is not None else (443 if parsed.scheme == "https" else 80)
+        if request_scheme not in ("http", "https"):
+            return False
+        request_port = original_host[1] if original_host[1] is not None else (443 if request_scheme == "https" else 80)
         source_port = origin_host[1] if origin_host[1] is not None else (443 if parsed.scheme == "https" else 80)
         return (
-            parsed.scheme in ("http", "https")
+            parsed.scheme == request_scheme
             and parsed.username is None and parsed.password is None
             and not parsed.path and not parsed.query and not parsed.fragment
             and original_host[0] == origin_host[0] and request_port == source_port
@@ -132,7 +142,7 @@ def enforce_local_request(request: Request):
         return JSONResponse({"detail": "This research service accepts local hostnames only"}, status_code=400)
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         origin = request.headers.get("origin")
-        if origin is not None and not _allowed_origin(origin, raw_host):
+        if origin is not None and not _allowed_origin(origin, raw_host, request.url.scheme):
             return JSONResponse({"detail": "Cross-origin state changes are not permitted"}, status_code=403)
     if request.url.path.startswith(PROTECTED_PREFIXES):
         peer = request.client.host if request.client else "unknown"
