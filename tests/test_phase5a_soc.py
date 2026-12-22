@@ -270,3 +270,58 @@ def test_editing_current_note_without_an_event_is_detected(env):
     assert client.get(BASE + "/alerts/" + alert_id, headers=headers()).status_code == 503
     assert client.post(BASE + "/alerts/" + alert_id + "/evidence",
                        headers=headers(), json={}).status_code == 503
+
+
+def test_downloaded_case_checksum_and_hash_chain_verify_offline(env, tmp_path):
+    from scripts.verify_soc_evidence import verify_file, verify_evidence_export, EvidenceVerificationError
+
+    client, _ = env
+    alert_id = seed()[0]
+    assert client.patch(BASE + "/alerts/" + alert_id, headers=headers(),
+                        json={"status": "INVESTIGATING", "note": "local-only synthetic evidence"}).status_code == 200
+    envelope = client.post(BASE + "/alerts/" + alert_id + "/evidence",
+                           headers=headers(), json={"include_notes": True}).json()
+    saved = tmp_path / "offline_evidence.json"
+    saved.write_text(json.dumps(envelope, indent=2), encoding="utf-8")
+    report = verify_file(saved)
+    assert report["local_checksum_verified"] is True
+    assert report["local_audit_chain_verified"] is True
+    assert report["authenticated"] is False
+    assert report["entries"] == 3
+    assert report["head_sha256"] == envelope["payload"]["audit_integrity"]["head_sha256"]
+    tampered = json.loads(saved.read_text())
+    tampered["payload"]["audit_events"][0]["new_status"] = "RESOLVED"
+    # A changed payload with its old checksum fails at outer digest.
+    with pytest.raises(EvidenceVerificationError, match="payload SHA-256"):
+        verify_evidence_export(tampered)
+    # Recomputing the envelope checksum still leaves the event hash chain broken.
+    canonical = json.dumps(tampered["payload"], sort_keys=True, separators=(",", ":"),
+                           ensure_ascii=False, allow_nan=False).encode()
+    tampered["payload_sha256"] = hashlib.sha256(canonical).hexdigest()
+    with pytest.raises(EvidenceVerificationError, match="Audit chain mismatch"):
+        verify_evidence_export(tampered)
+    saved.write_text(json.dumps(tampered), encoding="utf-8")
+    with pytest.raises(EvidenceVerificationError, match="Audit chain mismatch"):
+        verify_file(saved)
+
+
+def test_redacted_case_verifies_offline_and_note_digest_is_checked(env):
+    from scripts.verify_soc_evidence import verify_evidence_export, EvidenceVerificationError
+
+    client, _ = env
+    identifier = seed()[0]
+    assert client.patch(BASE + "/alerts/" + identifier, headers=headers(),
+                        json={"status": "INVESTIGATING", "note": "REDACT THIS"}).status_code == 200
+    clean = client.post(BASE + "/alerts/" + identifier + "/evidence", headers=headers(),
+                        json={"include_notes": False}).json()
+    assert verify_evidence_export(clean)["local_checksum_verified"]
+    assert "REDACT THIS" not in json.dumps(clean)
+    included = client.post(BASE + "/alerts/" + identifier + "/evidence",
+                           headers=headers(), json={"include_notes": True}).json()
+    included["payload"]["history"][-1]["note"] = "altered"
+    included["payload_sha256"] = hashlib.sha256(
+        json.dumps(included["payload"], sort_keys=True, separators=(",", ":"),
+                   ensure_ascii=False, allow_nan=False).encode()
+    ).hexdigest()
+    with pytest.raises(EvidenceVerificationError, match="Analyst note"):
+        verify_evidence_export(included)
