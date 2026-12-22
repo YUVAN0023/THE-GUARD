@@ -121,8 +121,12 @@ CSV export request body supports the same filter names as GET,
 `sort_by`, `direction`, and `limit` (1–100); no offset is included so
 operators should refine filters if the reported `truncated` flag is
 true. The response contains `content` (CSV UTF-8), `sha256`,
-`exported_count`, `matching_total`, and `truncated`. The browser
-creates a local CSV download.
+`exported_count`, `matching_total`, and `truncated`. Each CSV
+row includes the current per-alert `audit_head_sha256` and
+`audit_event_count` after its export event, enabling local
+re-verification of the row's recorded checkpoint. This checkpoint is
+not a trusted digital signature or independent notarization.
+The browser creates a local CSV download.
 
 **Audit migration limitations:** Backfill binds the current contents
 of historical `alert_events` rows into the new hash ledger with
