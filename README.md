@@ -29,8 +29,9 @@ modern-network deployment accuracy or independent SOC evidence authenticity.
 
 The repository now contains a **local-only demonstration** of:
 - A FastAPI backend (`backend/main.py`) and responsive dashboard (`frontend/`).
+- **Security Command dashboard:** An operational black-and-lime cybersec hub with real, authenticated SQLite detection-history charts, severity mix, open-case distribution, top saved labels, recent investigation shortcuts and transparent system readiness. No fabricated live threat feed. [Dashboard guide](docs/security-command-dashboard.md).
 - A transparent, uncalibrated Indian-payment fraud **rules baseline**; this is not a trained UPI fraud model.
-- A small source-backed intelligence catalog (CERT-In, RBI and MITRE), with links to original publishers; it is not a full RAG system.
+- A small source-backed intelligence catalog (CERT-In, RBI and MITRE), plus an optional local, SHA-256-checked plaintext passage search with literal line-level citations. Neither path is a live threat feed or generative RAG. [Offline source setup](docs/offline-intelligence.md).
 - An incident report **draft** tool for human review; it does not submit reports or determine reporting obligations.
 - **Phase 3 research model integration:** Frozen 2G hybrid scores, alert decisions, and risk index are available from the authenticated local API when trusted model assets are explicitly installed. Preserves model feature order, float32 scores and the evaluated config hashes.
 - Risk fusion utilities, multiclass XGBoost TreeSHAP margin attribution utilities, and a leakage audit scaffold.
@@ -51,6 +52,8 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
 Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) for the browser dashboard and [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) for API documentation.
+
+The command dashboard's charts require your local `GUARD_DEMO_API_KEY` and display only persisted model-positive SOC alerts. Without the configured private model and previously saved alerts, the dashboard accurately displays an empty state—**not** fabricated monitoring metrics.
 
 Run tests with `python -m pytest -q tests/` after installing development dependencies. See [deployment notes](docs/deployment.md) and [development notes](docs/development.md).
 
@@ -118,6 +121,25 @@ an authenticated signature, trusted timestamping or legal chain of custody.
 All exports and case drafts remain local and require human judgment.
 See [Phase 5A documentation](docs/phase5a-soc-investigations.md).
 
+### Security Command and offline source retrieval
+
+The [Security Command overview](http://127.0.0.1:8000/#overview)
+has real daily saved-alert trends (7/14/30 UTC days), a severity donut,
+investigation-status and top-label bars, recent case links, and shortcuts
+to all workspaces. Charts are native SVG/CSS, use no external chart service
+and have text/table alternatives. Research statistics are saved model-positive
+records only; a zero count does not imply a safe or monitored network.
+[Read its data provenance and controls](docs/security-command-dashboard.md).
+
+The [Threat Intelligence workspace](http://127.0.0.1:8000/#intelligence)
+still searches the curated catalog by default. A separate opt-in mode
+can search manually permitted and checksum-verified local UTF-8 excerpts
+with source line citations and stale-content warnings. Configure
+`GUARD_INTELLIGENCE_CORPUS_ROOT` and create its manifest with
+`scripts/prepare_offline_intelligence.py`. No automatic downloads,
+LLM synthesis, authenticated publisher attestation or legal advice
+are provided. [Setup and limitations](docs/offline-intelligence.md).
+
 ### Phase 4 — Offline Capture Lab
 
 Open [Capture Lab](http://127.0.0.1:8000/#ingestion). Upload a consented
@@ -169,28 +191,38 @@ compared numerically. See [Phase 4C reproducible runner and audit guide](docs/ph
 Raw-PCAP inference stays disabled pending independently trusted matching
 capture/CSV evidence and 70-feature validation.
 
-## Planned platform components
+## Remaining research work
 
-- Hybrid ML intrusion detection and anomaly scoring
-- Explainable AI (SHAP)
-- Independently validated raw-capture-to-70-feature extraction and streaming network-flow analysis
-- Threat intelligence and MITRE ATT&CK mapping
-- India-focused CERT-In reporting assistance
-- Digital payment / UPI fraud research
-- FastAPI backend, dashboard, and deployment pipeline
+- Independent external-network evaluation with new authorized data, rather
+  than reusing the consumed CICIDS2017 final test split.
+- Authentic matching historical PCAP / reference CSV pairs and numerical
+  parity for all frozen features before any PCAP-to-model inference approval.
+- An independently evaluated UPI fraud model only if a lawful labeled dataset
+  and non-leaking split are obtained; current rules remain an honest baseline.
+- Reviewed, permitted official text sources for the optional local corpus,
+  accompanied by dates, authentic provenance and human interpretation.
+- Real local-machine UI walkthrough, preserved database migration,
+  private frozen model bundle smoke test and final security audit.
+
+See [evidence-based project acceptance](docs/project-acceptance.md).
 
 ## Technology
 
-Python, scikit-learn, XGBoost, PyTorch, Google Colab; planned FastAPI, Next.js, PostgreSQL, Docker and retrieval-augmented generation.
+Python, FastAPI, SQLite, XGBoost, scikit-learn, PyTorch, Google Colab,
+HTML/CSS/vanilla JavaScript, native SVG charting, Docker and GitHub Actions.
+External document ingestion and LLM-based interpretation are deliberately
+disabled unless independently designed and validated.
 
 ## Project layout
 
 `ml/` — detection and risk engines  
 `data/` — datasets and preprocessing outputs (large/private data not committed)  
-`models/` — model artifacts (not committed)  
-`notebooks/` — experimentation notebooks  
-`rag/`, `compliance/`, `fraud_detection/` — planned capabilities  
-`backend/`, `frontend/`, `streaming/` — service and UI development
+`models/` — private model artifacts (not committed)  
+`notebooks/` — Colab research notebooks  
+`rag/` — curated source catalog and opt-in offline passage retrieval  
+`compliance/` — human-review incident drafting  
+`fraud_detection/` — transparent UPI rules baseline  
+`backend/`, `frontend/`, `streaming/` — API, command dashboard and offline capture lab
 
 Google Colab notebooks use the Drive project directory `/content/drive/MyDrive/THE_GUARD` after the migration. Existing historical artifacts and checkpoint filenames may retain their original names for compatibility.
 
