@@ -131,7 +131,7 @@ jobs:
           node-version: '22'
       - name: Install minimal local API and Chromium
         run: |
-          python -m pip install fastapi 'pydantic>=2' uvicorn
+          python -m pip install -r requirements-api.txt
           npm install --no-save playwright@1.56.1
           npx playwright install --with-deps chromium
       - name: Seed four synthetic model-positive SOC cases
