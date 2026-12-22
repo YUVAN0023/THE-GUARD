@@ -13,5 +13,5 @@ def require_demo_key(provided: str | None) -> None:
     configured = os.getenv("GUARD_DEMO_API_KEY", "")
     if len(configured) < 16:
         raise HTTPException(status_code=503, detail="Research API key is not configured")
-    if not provided or not secrets.compare_digest(provided, configured):
+    if not provided or not secrets.compare_digest(provided.encode("utf-8"), configured.encode("utf-8")):
         raise HTTPException(status_code=401, detail="Invalid demo key")
