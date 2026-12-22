@@ -232,7 +232,31 @@
                   <input id="soc-search" type="search" maxlength="80" placeholder="Filter by class or ID">
                 </label>
                 <button class="ghost-button" type="submit">Apply filters ↗</button>
+                <details class="soc-advanced">
+                  <summary>Advanced search <span>DATE · RISK · SORT</span></summary>
+                  <div class="soc-advanced-grid">
+                    <label>From (local time)<input id="soc-from" type="datetime-local"></label>
+                    <label>To (local time)<input id="soc-to" type="datetime-local"></label>
+                    <label>Minimum risk (0–100)<input id="soc-risk-min" type="number" min="0" max="100" step="0.1" placeholder="0"></label>
+                    <label>Maximum risk (0–100)<input id="soc-risk-max" type="number" min="0" max="100" step="0.1" placeholder="100"></label>
+                    <label>Sort by<select id="soc-sort">
+                      <option value="created_at">Detected time</option>
+                      <option value="updated_at">Last updated</option>
+                      <option value="risk_index">Risk index</option>
+                      <option value="severity">Severity</option>
+                    </select></label>
+                    <label>Order<select id="soc-direction">
+                      <option value="desc">Descending</option>
+                      <option value="asc">Ascending</option>
+                    </select></label>
+                  </div>
+                  <button id="soc-reset-filters" class="ghost-button soc-reset" type="button">Clear all filters</button>
+                </details>
               </form>
+              <div class="soc-export-toolbar">
+                <span>Export up to 100 matching alerts · notes excluded</span>
+                <button id="soc-export-csv" class="ghost-button" type="button">Export filtered CSV ↗</button>
+              </div>
               <div class="soc-list-heading"><span>SEVERITY / DETECTION</span><span>STATUS / TIME</span></div>
               <div id="soc-list" class="soc-alert-list" role="region" aria-live="polite" aria-label="Saved detection alerts"><p class="soc-empty">No alerts loaded yet.</p></div>
               <div class="soc-pagination">
@@ -260,6 +284,14 @@
                 </label>
                 <button class="action-primary" type="submit">Save investigation ↗</button>
                 <button id="soc-draft" class="ghost-button" type="button">Create incident draft ↗</button>
+                <div class="soc-evidence">
+                  <div class="soc-evidence-heading"><strong>Evidence &amp; audit</strong><span>LOCAL / RESEARCH</span></div>
+                  <p>Download a checksum-labeled JSON case record or verify its local activity chain. Neither is a legal chain of custody.</p>
+                  <button id="soc-evidence-json" class="ghost-button" type="button">Export alert evidence JSON ↗</button>
+                  <label class="soc-export-notes"><input id="soc-export-notes" type="checkbox"> Include analyst notes (sensitive)</label>
+                  <button id="soc-audit-verify" class="ghost-button" type="button">Verify local audit chain ↗</button>
+                  <div id="soc-evidence-message" class="soc-evidence-message" role="status" aria-live="polite"></div>
+                </div>
               </form>
               <div id="soc-report" class="soc-report" aria-live="polite"></div>
             </aside>
