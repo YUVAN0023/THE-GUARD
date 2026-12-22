@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from datetime import datetime, timezone
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS soc_audit_events (
@@ -35,8 +36,63 @@ BEGIN SELECT RAISE(ABORT, 'SOC audit events are append-only'); END;
 CREATE TRIGGER IF NOT EXISTS soc_audit_no_delete
 BEFORE DELETE ON soc_audit_events
 BEGIN SELECT RAISE(ABORT, 'SOC audit events are append-only'); END;
+CREATE TABLE IF NOT EXISTS soc_alert_seals (
+    alert_id TEXT PRIMARY KEY REFERENCES alerts(id) ON DELETE RESTRICT,
+    sealed_at TEXT NOT NULL,
+    model_evidence_sha256 TEXT NOT NULL,
+    origin TEXT NOT NULL CHECK(origin IN ('recorded','legacy_import'))
+);
+CREATE TRIGGER IF NOT EXISTS soc_seals_no_update
+BEFORE UPDATE ON soc_alert_seals
+BEGIN SELECT RAISE(ABORT, 'SOC model seals are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS soc_seals_no_delete
+BEFORE DELETE ON soc_alert_seals
+BEGIN SELECT RAISE(ABORT, 'SOC model seals are append-only'); END;
 """
 GENESIS = "0" * 64
+
+MODEL_FIELDS = (
+    "id", "created_at", "severity", "predicted_class", "reported_label",
+    "risk_score", "risk_index", "xgboost_attack_score",
+    "autoencoder_percentile", "isolation_percentile", "configuration_sha256",
+    "source",
+)
+
+
+def model_evidence_digest(record: dict | sqlite3.Row) -> str:
+    """Stable stored model summary; excludes intentionally mutable status/notes."""
+    return hashlib.sha256(_canonical({
+        key: record[key] for key in MODEL_FIELDS
+    })).hexdigest()
+
+
+def seal_model_summary(conn: sqlite3.Connection, alert_id: str, *,
+                       origin: str = "recorded") -> None:
+    if origin not in ("recorded", "legacy_import"):
+        raise ValueError("Invalid seal provenance")
+    row = conn.execute("SELECT * FROM alerts WHERE id=?", (alert_id,)).fetchone()
+    if row is None:
+        raise AuditIntegrityError("Cannot seal missing alert")
+    conn.execute(
+        """INSERT INTO soc_alert_seals
+           (alert_id,sealed_at,model_evidence_sha256,origin)
+           VALUES (?,?,?,?)""",
+        (alert_id, datetime.now(timezone.utc).isoformat(timespec="microseconds"),
+         model_evidence_digest(row), origin),
+    )
+
+
+def _backfill_seals(conn: sqlite3.Connection) -> None:
+    # Existing records are *not* claimed to have been historically sealed.
+    # Only seal rows with no existing seal; never replace a changed digest.
+    for row in conn.execute(
+        """SELECT a.id FROM alerts a
+           LEFT JOIN soc_alert_seals s ON s.alert_id = a.id
+           WHERE s.alert_id IS NULL ORDER BY a.created_at, a.id"""
+    ).fetchall():
+        seal_model_summary(conn, row["id"], origin="legacy_import")
+
+
 
 
 class AuditIntegrityError(ValueError):
@@ -82,6 +138,14 @@ def verify(conn: sqlite3.Connection, alert_id: str, *, allow_pending_source: boo
     ).fetchall()]
     if source_rows and not records and not allow_pending_source:
         raise AuditIntegrityError("Missing SOC audit history")
+    model = conn.execute("SELECT * FROM alerts WHERE id=?", (alert_id,)).fetchone()
+    seal = conn.execute(
+        "SELECT model_evidence_sha256,origin FROM soc_alert_seals WHERE alert_id=?", (alert_id,)
+    ).fetchone()
+    if model is not None and (
+        seal is None or seal["model_evidence_sha256"] != model_evidence_digest(model)
+    ):
+        raise AuditIntegrityError("Stored model evidence does not match locally sealed summary")
     indexed = {row["id"]: row for row in source_rows}
     observed_sources = set()
     previous_hash = GENESIS
@@ -117,6 +181,8 @@ def verify(conn: sqlite3.Connection, alert_id: str, *, allow_pending_source: boo
         "head_sha256": previous_hash,
         "legacy_events": sum(x["origin"] == "legacy_import" for x in records),
         "verification_scope": "local_database_hash_chain_not_external_attestation",
+        "model_evidence_seal_sha256": seal["model_evidence_sha256"] if seal else None,
+        "model_evidence_seal_origin": seal["origin"] if seal else None,
     }
 
 
@@ -164,6 +230,7 @@ def migrate_legacy(conn: sqlite3.Connection) -> int:
     independently authenticated historical evidence. If a previously sealed
     row is modified, verify fails and migration will not rewrite its hash.
     """
+    _backfill_seals(conn)
     rows = conn.execute(
         """SELECT e.id,e.alert_id,e.occurred_at,e.action,e.previous_status,
                   e.new_status,e.note
