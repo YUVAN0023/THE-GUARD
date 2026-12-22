@@ -16,6 +16,9 @@ probabilities, or legally admissible evidence.
    `soc_audit_events` table records each detection, status/note update,
    incident draft and evidence export. Each alert's chain is hashed with
    SHA-256 over canonical event fields and the previous event hash.
+   A separate, append-only local seal hashes the original immutable model
+   evidence (class, severity, risk scores, configuration SHA and detection
+   timestamp), so later direct edits to these stored values fail verification.
    Analyst note **bodies are not duplicated** into the audit ledger; only
    their SHA-256 digests are recorded.
 3. **Legacy database migration:** The first SOC access creates the new
@@ -24,8 +27,8 @@ probabilities, or legally admissible evidence.
    authenticated: we cannot establish its original creation time or any
    previously altered content from a local hash.
 4. **Evidence exports:** JSON evidence for a selected alert includes
-   scores, model fingerprint, current status, redacted timeline, audit entries,
-   and a SHA-256 checksum. Analyst note bodies are **omitted by default**;
+   scores, model fingerprint, the immutable model-evidence seal, current status,
+   redacted timeline, audit entries, and a SHA-256 checksum. Analyst note bodies are **omitted by default**;
    the user must explicitly check "Include analyst notes" to export them.
    Bounded CSV exports cover at most 100 filtered alerts, do **not** include
    note bodies, and escape spreadsheet formula-like cells. Each affected
@@ -146,7 +149,8 @@ project directory:
 ~~~
 
 The tool verifies the envelope payload checksum, every locally chained event
-hash and previous-link, the event sequence and source activity digests. If
+hash and previous-link, the event sequence, the original stored-model
+evidence seal, and source activity digests. If
 analyst notes were explicitly included, their individual SHA-256 digests
 are checked too. It prints `authenticated: false` deliberately: **an
 attacker controlling the entire file can recompute all of these unkeyed
