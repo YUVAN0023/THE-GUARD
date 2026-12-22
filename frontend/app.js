@@ -80,7 +80,7 @@ async function checkHealth() {
     status.textContent = connected ? 'Connected' : 'Unavailable';
     status.className = connected ? 'live-status ok' : 'live-status error';
     healthText.textContent = connected ? 'Online' : 'Unavailable';
-    dot.style.background = connected ? '#d2ff00' : '#ff7e63';
+    dot.style.background = connected ? '#f04454' : '#a34b59';
     byId('ml-metric').textContent = readiness.network_ml === 'configured_research_only' ? 'Configured (local)' : 'Not configured';
   } catch {
     status.textContent = 'Disconnected';
