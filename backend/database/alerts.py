@@ -42,6 +42,8 @@ CREATE TABLE IF NOT EXISTS alerts (
     source TEXT NOT NULL DEFAULT 'offline_extracted_flow'
 );
 CREATE INDEX IF NOT EXISTS idx_alerts_created ON alerts(created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_alerts_updated ON alerts(updated_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_alerts_risk ON alerts(risk_index DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_alerts_status ON alerts(status);
 CREATE INDEX IF NOT EXISTS idx_alerts_severity ON alerts(severity);
 CREATE TABLE IF NOT EXISTS alert_events (
