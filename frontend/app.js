@@ -1001,29 +1001,70 @@ byId('fraud-form').addEventListener('submit', async (event) => {
   } catch (error) { result.textContent = 'Could not assess transaction: ' + error.message; }
 });
 
+byId('intel-mode').addEventListener('change', () => {
+  byId('intel-local-auth').hidden = byId('intel-mode').value !== 'local';
+});
 byId('intelligence-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const result = byId('intel-results');
-  result.textContent = 'Searching reference catalog…';
+  const local = byId('intel-mode').value === 'local';
+  result.textContent = local ? 'Checking local document hashes and searching passages…' :
+    'Searching the curated source catalog…';
   try {
-    const response = await post('/api/v1/intelligence/search', {
-      query: byId('intel-query').value, top_k: 4
-    });
+    let response;
+    if (!local) {
+      response = await post('/api/v1/intelligence/search', {
+        query: byId('intel-query').value, top_k: 4
+      });
+    } else {
+      const secret = byId('intel-local-key').value.trim() || byId('hub-key').value.trim() ||
+        byId('network-key').value.trim() || byId('soc-key').value.trim();
+      if (secret.length < 16) throw new Error('Enter your local demo key before searching your offline corpus.');
+      const request = await fetch('/api/v1/intelligence/passages', {
+        method: 'POST', cache:'no-store', headers: {
+          'Content-Type':'application/json', 'X-Guard-Demo-Key':secret
+        }, body:JSON.stringify({query: byId('intel-query').value, top_k:4})
+      });
+      try { response = await request.json(); }
+      catch { throw new Error('Offline corpus returned invalid JSON.'); }
+      if (!request.ok) throw new Error(
+        typeof response.detail === 'string' ? response.detail : 'Offline corpus unavailable.'
+      );
+      if (response.source_type !== 'operator_supplied_checked_local_text') {
+        throw new Error('Unexpected local evidence response.');
+      }
+    }
     if (!response.results.length) {
-      result.textContent = 'No matching references in the current catalog.';
+      result.textContent = local ? 'No relevant passages in the currently verified local corpus.' :
+        'No matching summaries in the curated source catalog.';
       return;
     }
     const list = element('ul');
+    list.className = 'intel-evidence-list';
     for (const item of response.results) {
       const row = element('li');
       const link = element('a', item.title);
       link.href = item.source_url;
       link.rel = 'noopener noreferrer';
       link.target = '_blank';
-      row.append(link, element('div', item.publisher + ' · Reviewed ' + item.reviewed_on));
+      row.append(link);
+      if (local) {
+        row.append(
+          element('p', item.excerpt, 'intel-excerpt'),
+          element('small', item.publisher + ' · Captured ' + item.captured_on +
+            ' · ' + item.citation, 'intel-citation'),
+          element('small', 'LOCAL CHECKSUM ' + item.local_sha256.slice(0,16) +
+            '… · Operator-attested permission, publisher authenticity not verified.', 'intel-citation')
+        );
+        if (item.stale_capture) row.append(
+          element('strong', 'Older than 180 days: verify current publisher text.', 'intel-stale')
+        );
+      } else {
+        row.append(element('small', item.publisher + ' · Catalog reviewed ' + item.reviewed_on, 'intel-citation'));
+      }
       list.append(row);
     }
-    result.replaceChildren(list);
+    result.replaceChildren(list, element('p', response.warning, 'intel-source-warning'));
   } catch (error) { result.textContent = 'Could not search: ' + error.message; }
 });
 
