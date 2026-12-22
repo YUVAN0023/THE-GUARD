@@ -212,3 +212,19 @@ def test_publication_after_local_capture_is_invalid_provenance(tmp_path):
                 captured_on="2026-01-01", published_on="2026-06-01",
                 confirm_permitted_use=True)
     assert not (root / "manifest.json").exists()
+
+
+def test_private_corpus_cannot_live_under_repository_or_public_static_root():
+    from pathlib import Path
+    from scripts.prepare_offline_intelligence import prepare
+    project_root = Path(__file__).resolve().parents[1]
+    with pytest.raises(CorpusError, match="outside"):
+        load_passages(project_root)
+    with pytest.raises(CorpusError, match="outside"):
+        load_passages(project_root / "frontend")
+    with pytest.raises(CorpusError, match="outside"):
+        prepare(
+            project_root, "README.md", source_id=SOURCE,
+            captured_on="2026-12-22", published_on=None,
+            confirm_permitted_use=True
+        )
