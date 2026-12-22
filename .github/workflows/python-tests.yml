@@ -107,3 +107,10 @@ jobs:
             exit 1
           }
           Write-Output 'Offline PowerShell extractor script syntax valid; native runtime NOT exercised.'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Windows SOC security test dependencies
+        run: python -m pip install numpy fastapi 'pydantic>=2' httpx pytest
+      - name: Run Windows-local SOC security and SQLite backup tests
+        run: python -m pytest -q tests/test_phase5b_local_security.py tests/test_phase5b_backup.py tests/test_soc.py tests/test_phase5a_soc.py
