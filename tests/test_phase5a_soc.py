@@ -325,3 +325,37 @@ def test_redacted_case_verifies_offline_and_note_digest_is_checked(env):
     ).hexdigest()
     with pytest.raises(EvidenceVerificationError, match="Analyst note"):
         verify_evidence_export(included)
+
+
+def test_model_score_change_detected_against_sealed_summary(env):
+    client, path = env
+    alert_id = seed()[0]
+    first = client.get(BASE + "/alerts/" + alert_id, headers=headers())
+    assert first.status_code == 200
+    assert first.json()["audit_integrity"]["model_evidence_seal_origin"] == "recorded"
+    assert len(first.json()["audit_integrity"]["model_evidence_seal_sha256"]) == 64
+    with sqlite3.connect(path) as conn:
+        conn.execute("UPDATE alerts SET risk_index=7.7 WHERE id=?", (alert_id,))
+    assert client.get(BASE + "/alerts/" + alert_id, headers=headers()).status_code == 503
+    assert client.post(BASE + "/alerts/" + alert_id + "/evidence",
+                       headers=headers(), json={}).status_code == 503
+    with sqlite3.connect(path) as conn:
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute("UPDATE soc_alert_seals SET model_evidence_sha256=? WHERE alert_id=?",
+                         ("f" * 64, alert_id))
+
+
+def test_offline_verifier_rejects_tampered_model_score_after_checksum_recalculation(env):
+    from scripts.verify_soc_evidence import verify_evidence_export, EvidenceVerificationError
+
+    client, _ = env
+    alert_id = seed()[0]
+    envelope = client.post(BASE + "/alerts/" + alert_id + "/evidence",
+                           headers=headers(), json={}).json()
+    envelope["payload"]["alert"]["risk_index"] = 0.1
+    envelope["payload_sha256"] = hashlib.sha256(
+        json.dumps(envelope["payload"], sort_keys=True, separators=(",", ":"),
+                   ensure_ascii=False, allow_nan=False).encode()
+    ).hexdigest()
+    with pytest.raises(EvidenceVerificationError, match="Original model evidence"):
+        verify_evidence_export(envelope)
