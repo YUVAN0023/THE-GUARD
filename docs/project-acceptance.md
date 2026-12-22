@@ -65,14 +65,16 @@ implemented; NOT IN SCOPE = would require production operational controls.
 - [ ] **PLANNED:** Complete robust local threat model; review authentication,
   key handling, backup permissions, risky inputs, error paths, clock/ledger
   limits and browser security with regression tests.
-- [x] **IMPLEMENTED / BROWSER REVIEW NEEDED:** Security Command
-  cybersecurity hub with authenticated actual local SQLite trends, severity
+- [x] **VERIFIED IN CI WITH SYNTHETIC DATA:** Security Command
+  cybersecurity hub with authenticated local SQLite trends, severity
   mix, investigation caseload, class counts, recent cases, native SVG and
-  an accessible data table. Synthetic API integration and source contract
-  tested in CI; actual local browser/responsive walkthrough still pending.
-  [Dashboard data guide](security-command-dashboard.md).
-- [ ] **LOCAL CHECK NEEDED:** Accessibility and responsive UI walkthrough using
-  actual browser interactions, not merely static HTML/CSS assertions.
+  an accessible data table. Real Chromium smoke verifies interactive chart
+  loading, key clearing, direct case navigation and layout at 1440px and
+  390px with synthetic SQLite cases. Desktop/mobile screenshots are
+  uploaded as labeled CI artifacts. [Dashboard data guide](security-command-dashboard.md).
+- [ ] **LOCAL CHECK NEEDED:** Actual private Windows/browser walkthrough,
+  design review and fuller keyboard/screen-reader audit. Automated
+  Chromium smoke is useful, but not full accessibility certification.
 - [ ] **NOT IN SCOPE until separately designed and tested:** Multi-user
   accounts/RBAC, public hosting, trusted timestamp/immutable external audit,
   legal chain of custody, and incident enforcement.
@@ -107,7 +109,10 @@ implemented; NOT IN SCOPE = would require production operational controls.
 ## E. Engineering release gate
 
 - [x] GitHub Actions Python tests, optional ML-integration tests, Docker/API
-  smoke and Windows-specific test job have previously completed successfully.
+  smoke, Windows-specific SOC/backup tests and a Chromium desktop/mobile
+  synthetic command-dashboard smoke have completed successfully.
+  Browser screenshots are explicit synthetic artifacts; not real
+  network telemetry or a local-device visual sign-off.
 - [ ] **IN PROGRESS:** Review dependencies, supply-chain risks, security
   headers, local interface behavior and sensitive-data storage; add tests
   and record mitigation status.
