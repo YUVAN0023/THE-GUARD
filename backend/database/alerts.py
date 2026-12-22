@@ -6,6 +6,9 @@ retention/deletion policy: operators must manage their local SQLite database.
 """
 from __future__ import annotations
 
+import csv
+import hashlib
+import io
 import json
 import math
 import os
@@ -354,3 +357,68 @@ def evidence_snapshot(alert_id: str, *, include_notes: bool = False) -> dict | N
             "audit_events": soc_audit.sanitized_events(conn, alert_id),
             "safeguard": "Local research-only evidence; not a validated incident or chain of custody.",
         }
+
+
+CSV_FIELDS = (
+    "id", "created_at", "updated_at", "status", "severity",
+    "reported_label", "predicted_class", "risk_score", "risk_index",
+    "configuration_sha256", "source",
+)
+
+
+def _safe_spreadsheet(value: object) -> str:
+    """Prevent spreadsheet formula interpretation after opening research CSV."""
+    result = str(value)
+    # Excel/other spreadsheet apps may treat leading =,+,-,@ or control
+    # whitespace as formulas. Prefix an apostrophe, no formulas emitted.
+    if result.lstrip(" \t\r\n").startswith(("=", "+", "-", "@")) or (
+        result and result[0] in "\t\r\n"
+    ):
+        return "'" + result
+    return result
+
+
+def export_csv(*, status: str | None = None, severity: str | None = None,
+               search: str = "", created_after: str | None = None,
+               created_before: str | None = None,
+               min_risk: float | None = None, max_risk: float | None = None,
+               sort_by: str = "created_at", direction: str = "desc",
+               limit: int = 100) -> dict:
+    """Explicit bounded research CSV export; log each included alert.
+
+    No notes, raw flow features, credentials or packet captures in CSV.
+    """
+    matches = list_alerts(
+        status=status, severity=severity, search=search, limit=limit,
+        created_after=created_after, created_before=created_before,
+        min_risk=min_risk, max_risk=max_risk, sort_by=sort_by, direction=direction,
+    )
+    selected = matches["items"]
+    buf = io.StringIO(newline="")
+    writer = csv.writer(buf, lineterminator="\r\n")
+    writer.writerow(CSV_FIELDS)
+    with _db() as conn:
+        from backend.database import soc_audit
+        for previously_read in selected:
+            row = conn.execute(
+                "SELECT * FROM alerts WHERE id=?", (previously_read["id"],)
+            ).fetchone()
+            if row is None or row["updated_at"] != previously_read["updated_at"]:
+                raise ValueError("Alert changed during export; retry with current filters")
+            soc_audit.verify(conn, row["id"])
+            soc_audit.append(
+                conn, row["id"], occurred_at=_utc_now(), action="EVIDENCE_EXPORTED",
+                previous_status=row["status"], new_status=row["status"],
+                note="csv_summary_redacted",
+            )
+            writer.writerow([_safe_spreadsheet(row[key]) for key in CSV_FIELDS])
+    content = buf.getvalue()
+    return {
+        "content": content,
+        "sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+        "exported_count": len(selected),
+        "matching_total": matches["total"],
+        "truncated": matches["total"] > len(selected),
+        "fields": list(CSV_FIELDS),
+        "audit_recorded": True,
+    }
