@@ -30,6 +30,7 @@ The repository now contains a **local-only demonstration** of:
 - **Phase 3B SOC:** SQLite-backed local alert history for model-positive detections, severity and status filters, timestamped analyst decisions, and human-reviewed draft incident reports. [Usage and limits](docs/phase3b-soc.md).
 - **Phase 4 offline ingestion:** Header-only classic PCAP inspection with bounded local progress and no raw-PCAP model inference. Full external 70-feature JSON can reuse the frozen detector and SOC; semantic feature compatibility remains unproven. [Design and limitations](docs/phase4-ingestion.md).
 - **Phase 4B extractor compatibility research:** Pinned 70-feature inventory, strict CICFlowMeter CSV column importer, hashed flow-identity alignment, real capture/CSV/JAR SHA-256 provenance reports, and gated numerical comparison. Raw-PCAP-to-model scoring remains **blocked** without trusted reference captures and external parity evidence. [Protocol and research](docs/phase4b-cicflowmeter-compatibility.md).
+- **Phase 4C pinned Java extractor:** Reproducible Windows CICFlowMeter V4 runner, historical 85-column vs V4 84-column layout diagnosis and a strictly optional 69-shared-field comparison. The historical second forward-header field is not invented and raw-PCAP model scoring stays blocked. [Windows setup and audit](docs/phase4c-pinned-extractor.md).
 - Automated tests via GitHub Actions, with heavier ML tests skipped when optional packages are absent.
 
 ### Quick start
@@ -101,6 +102,26 @@ See [the full CICFlowMeter parity protocol](docs/phase4b-cicflowmeter-compatibil
 for manifest and comparison commands. **No independent reference CSV/PCAP
 pair has been verified yet**; successful synthetic tests do not establish
 training-pipeline compatibility and cannot enable raw PCAP inference.
+
+### Phase 4C — Historical vs V4 CSV compatibility
+
+The original CICIDS2017 Friday morning CSV has 85 headers including two
+forward-header-length columns. The separately pinned CICFlowMeter V4
+candidate emits only 84 headers, with one such column. The reference CSV's
+first 200 sampled rows were structurally imported on Windows, but this is
+**not** numerical extraction parity.
+
+A fail-closed diagnostic now compares these layouts without fabricating the
+missing historical input or passing PCAP data into the model:
+
+~~~powershell
+.\.venv\Scripts\python.exe -m scripts.audit_cicflow_v4 --reference "C:\path\historical.csv" --candidate "C:\path\synthetic_guard_capture.pcap_Flow.csv"
+~~~
+
+Both current files were generated from **different captures** and cannot be
+compared numerically. See [Phase 4C reproducible runner and audit guide](docs/phase4c-pinned-extractor.md).
+Raw-PCAP inference stays disabled pending independently trusted matching
+capture/CSV evidence and 70-feature validation.
 
 ## Planned platform components
 
