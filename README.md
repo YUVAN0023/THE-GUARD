@@ -29,7 +29,7 @@ modern-network deployment accuracy or independent SOC evidence authenticity.
 
 The repository now contains a **local-only demonstration** of:
 - A FastAPI backend (`backend/main.py`) and responsive dashboard (`frontend/`).
-- **Security Command dashboard:** An operational black-and-lime cybersec hub with real, authenticated SQLite detection-history charts, severity mix, open-case distribution, top saved labels, recent investigation shortcuts and transparent system readiness. No fabricated live threat feed. [Dashboard guide](docs/security-command-dashboard.md).
+- **Security Command / NOIR GLASS UI:** A cohesive black-and-red frosted cybersecurity hub with real, authenticated SQLite historical charts, **two pie charts** (severity and case status), open-case summaries, detection classes, investigation drilldowns and transparent system readiness. No fabricated live threat feed. [Dashboard guide](docs/security-command-dashboard.md) · [Design system](docs/noir-glass-design.md).
 - A transparent, uncalibrated Indian-payment fraud **rules baseline**; this is not a trained UPI fraud model.
 - A small source-backed intelligence catalog (CERT-In, RBI and MITRE), plus an optional local, SHA-256-checked plaintext passage search with literal line-level citations. Neither path is a live threat feed or generative RAG. [Offline source setup](docs/offline-intelligence.md).
 - An incident report **draft** tool for human review; it does not submit reports or determine reporting obligations.
@@ -124,8 +124,9 @@ See [Phase 5A documentation](docs/phase5a-soc-investigations.md).
 ### Security Command and offline source retrieval
 
 The [Security Command overview](http://127.0.0.1:8000/#overview)
-has real daily saved-alert trends (7/14/30 UTC days), a severity donut,
-investigation-status and top-label bars, recent case links, and shortcuts
+uses restrained **black/red glassmorphism** with real daily saved-alert
+trends (7/14/30 UTC days), severity **and investigation-status pies**,
+top-label bars, recent case links, and shortcuts
 to all workspaces. Charts are native SVG/CSS, use no external chart service
 and have text/table alternatives. Research statistics are saved model-positive
 records only; a zero count does not imply a safe or monitored network.
