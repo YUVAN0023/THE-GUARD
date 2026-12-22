@@ -93,16 +93,16 @@ async function checkHealth() {
 // DATA PROVENANCE: all hub charts derive from authenticated saved SQLite alerts.
 // No random numbers, fabricated packet traffic, IP addresses or simulated feed.
 const HUB_SEVERITIES = [
-  {name: 'CRITICAL', color: '#f37e69'},
-  {name: 'HIGH', color: '#e6b46a'},
-  {name: 'MEDIUM', color: '#97b979'},
-  {name: 'LOW', color: '#d2ff00'}
+  {name: 'CRITICAL', color: '#ff4257'},
+  {name: 'HIGH', color: '#c52d43'},
+  {name: 'MEDIUM', color: '#892c3d'},
+  {name: 'LOW', color: '#5c3640'}
 ];
 const HUB_STATUSES = [
-  {name: 'NEW', label: 'New'},
-  {name: 'INVESTIGATING', label: 'Investigating'},
-  {name: 'RESOLVED', label: 'Resolved'},
-  {name: 'FALSE_POSITIVE', label: 'False positive'}
+  {name: 'NEW', label: 'New', color: '#ff4257'},
+  {name: 'INVESTIGATING', label: 'Investigating', color: '#ac2d40'},
+  {name: 'RESOLVED', label: 'Resolved', color: '#5d606c'},
+  {name: 'FALSE_POSITIVE', label: 'False positive', color: '#363943'}
 ];
 const hubElement = (tag, text, className) => element(tag, text, className);
 const svgElement = (tag, attributes = {}) => {
@@ -111,7 +111,7 @@ const svgElement = (tag, attributes = {}) => {
   return node;
 };
 function hubClear(message) {
-  for (const id of ['hub-total', 'hub-open', 'hub-high', 'hub-period', 'hub-severity-total']) {
+  for (const id of ['hub-total', 'hub-open', 'hub-high', 'hub-period', 'hub-severity-total', 'hub-case-total']) {
     byId(id).textContent = '—';
   }
   const svg = byId('hub-timeline-chart');
@@ -119,7 +119,9 @@ function hubClear(message) {
   svg.setAttribute('aria-label', 'No alert history loaded.');
   byId('hub-timeline-empty').hidden = false;
   byId('hub-timeline-empty').textContent = message || 'No alert data loaded.';
-  byId('hub-severity-chart').style.background = '#384334';
+  byId('hub-severity-chart').style.background = '#28242b';
+  byId('hub-status-chart').style.background = '#28242b';
+  byId('hub-status-chart').setAttribute('aria-label', 'Investigation status distribution unavailable.');
   byId('hub-severity-chart').setAttribute('aria-label', 'Severity distribution unavailable.');
   byId('hub-severity-legend').replaceChildren(element('li', 'Load local data to inspect severities.'));
   byId('hub-status-bars').replaceChildren(element('li', 'No investigation data loaded.', 'hub-placeholder'));
@@ -225,10 +227,28 @@ function renderHubSeverity(data) {
     row.append(button);
     legend.append(row);
   }
-  chart.style.background = slices.length ? 'conic-gradient(' + slices.join(',') + ')' : '#384334';
+  chart.style.background = slices.length ? 'conic-gradient(' + slices.join(',') + ')' : '#28242b';
   chart.setAttribute('aria-label', 'Locally saved alerts by severity: ' + summary.join(', '));
   byId('hub-severity-legend').replaceChildren(legend);
 }
+function renderHubStatusPie(data) {
+  const chart = byId('hub-status-chart');
+  const total = data.total_saved;
+  byId('hub-case-total').textContent = total.toLocaleString();
+  let offset = 0;
+  const slices = [];
+  const summary = [];
+  for (const status of HUB_STATUSES) {
+    const count = data.by_status[status.name] || 0;
+    const pct = total > 0 ? count * 100 / total : 0;
+    if (pct > 0) slices.push(status.color + ' ' + offset + '% ' + (offset + pct) + '%');
+    offset += pct;
+    summary.push(status.label + ': ' + count);
+  }
+  chart.style.background = slices.length ? 'conic-gradient(' + slices.join(',') + ')' : '#28242b';
+  chart.setAttribute('aria-label', 'Local case status distribution: ' + summary.join(', '));
+}
+
 function renderHubBars(id, rows, denominator) {
   const list = byId(id), fragment = document.createDocumentFragment();
   if (!rows.length) {
@@ -289,6 +309,7 @@ function renderHub(data) {
   byId('hub-period-caption').textContent = 'Past ' + data.period_days + ' UTC days';
   renderHubTimeline(data.timeline);
   renderHubSeverity(data);
+  renderHubStatusPie(data);
   renderHubBars('hub-status-bars',
     HUB_STATUSES.map(item=>({label:item.label, count:data.by_status[item.name] || 0})),
     data.total_saved);
