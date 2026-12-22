@@ -91,6 +91,9 @@ def _paragraphs(text: str) -> list[tuple[int, int, str]]:
 def load_passages(root: str | Path, *, today: date | None = None) -> list[Passage]:
     """Validate every document BEFORE exposing any evidence to the API."""
     base = Path(root).expanduser().resolve()
+    project_root = Path(__file__).resolve().parents[1]
+    if base == project_root or project_root in base.parents:
+        raise CorpusError("Private corpus must remain outside the Git repository and static frontend")
     manifest = base / "manifest.json"
     if not base.is_dir() or not manifest.is_file() or manifest.is_symlink():
         raise CorpusError("Configured offline corpus or manifest is missing")
