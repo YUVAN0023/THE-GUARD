@@ -296,7 +296,7 @@ def test_dashboard_has_accessible_workflow_structure():
         assert marker in page
     assert "THE GUARD" in page
     assert 'id="tool-index"' in page
-    assert 'class="hero-visual"' in page
+    assert 'class="hub-visual-grid"' in page
     assert 'href="#network"' in page
     assert 'href="#soc"' in page
     assert 'href="#ingestion"' in page
@@ -305,8 +305,8 @@ def test_dashboard_has_accessible_workflow_structure():
     assert 'href="#incident"' in page
     css = client.get("/styles.css")
     assert css.status_code == 200
-    assert ".hero-visual" in css.text
-    assert ".entry-grid" in css.text
+    assert ".hub-timeline-chart" in css.text
+    assert ".hub-tool-links" in css.text
     assert ".network-detection" in css.text
     assert ".soc-alert-row" in css.text
     assert ".soc-advanced-grid" in css.text
