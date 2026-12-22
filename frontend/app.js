@@ -274,8 +274,7 @@ async function refreshHub() {
   const token = ++hubRequestToken;
   const button = byId('hub-sync');
   const status = byId('hub-status');
-  const secret = byId('hub-key').value.trim() || byId('network-key').value.trim() ||
-    byId('soc-key').value.trim();
+  const secret = byId('hub-key').value.trim();
   if (secret.length < 16) {
     hubClear('Enter the local demo key to view saved detections.');
     status.textContent = 'Enter your local research key (at least 16 characters).';
@@ -313,6 +312,14 @@ async function refreshHub() {
     if (token === hubRequestToken) button.disabled = false;
   }
 }
+byId('hub-key').addEventListener('input', () => {
+  // Invalidate in-flight replies and clear visible metrics whenever a key
+  // changes, so an old authenticated view is not shown under a new identity.
+  hubRequestToken++;
+  byId('hub-sync').disabled = false;
+  hubClear('Local key changed. Load data to see saved detections.');
+  byId('hub-status').textContent = 'Key updated. Press Load data to authorize a new local read.';
+});
 byId('hub-sync').addEventListener('click', () => refreshHub().catch(() => {}));
 byId('hub-key').addEventListener('keydown', (event) => {
   if (event.key === 'Enter') { event.preventDefault(); refreshHub().catch(() => {}); }
