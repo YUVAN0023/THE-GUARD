@@ -65,8 +65,14 @@ implemented; NOT IN SCOPE = would require production operational controls.
 - [ ] **PLANNED:** Complete robust local threat model; review authentication,
   key handling, backup permissions, risky inputs, error paths, clock/ledger
   limits and browser security with regression tests.
-- [ ] **PLANNED:** Accessibility and responsive UI walkthrough using actual
-  browser interactions, not merely static HTML/CSS assertions.
+- [x] **IMPLEMENTED / BROWSER REVIEW NEEDED:** Security Command
+  cybersecurity hub with authenticated actual local SQLite trends, severity
+  mix, investigation caseload, class counts, recent cases, native SVG and
+  an accessible data table. Synthetic API integration and source contract
+  tested in CI; actual local browser/responsive walkthrough still pending.
+  [Dashboard data guide](security-command-dashboard.md).
+- [ ] **LOCAL CHECK NEEDED:** Accessibility and responsive UI walkthrough using
+  actual browser interactions, not merely static HTML/CSS assertions.
 - [ ] **NOT IN SCOPE until separately designed and tested:** Multi-user
   accounts/RBAC, public hosting, trusted timestamp/immutable external audit,
   legal chain of custody, and incident enforcement.
@@ -81,12 +87,22 @@ implemented; NOT IN SCOPE = would require production operational controls.
   model only after choosing a lawful, appropriately licensed labeled dataset
   with a documented non-leaking split. The rules-only demonstration remains
   the honest fallback.
-- [ ] **PLANNED:** Verified offline-first retrieval over licensed/official
-  source documents with source dates, citations, tests against stale/
-  conflicting guidance, and prompt-injection-resistant handling.
-- [ ] **PLANNED:** End-to-end integration/demo showing clearly separated
-  frozen network model, fraud baseline/model and evidence-backed retrieval,
-  with no fabricated live statistics.
+- [x] **IMPLEMENTED / SOURCE REVIEW NEEDED:** Optional offline-first
+  authenticated lookup over operator-supplied UTF-8 text excerpts, with SHA-256
+  verification, fixed official catalog IDs, line citations, capture dates,
+  stale-content indication, bounded inputs and literal (non-executed) text.
+  Prompt-injection-looking text is displayed only. No LLM synthesis or
+  automatic fetch is performed. [Usage protocol](offline-intelligence.md).
+- [ ] **BLOCKED ON EVIDENCE:** Obtain licensed original documents, confirm
+  human review of source authenticity, applicability and stale/conflicting
+  versions; include contradiction testing before calling the corpus a
+  trusted regulatory knowledge base. Local checksums alone cannot prove
+  publisher authenticity or legal currency.
+- [ ] **IN PROGRESS:** End-to-end integration/demo showing clearly
+  separated frozen network model, fraud rules baseline, authenticated SOC,
+  and optional checksummed source passages. The command dashboard now plots
+  only real stored alerts and has no fabricated live statistics; private
+  model bundle/source excerpts and actual browser acceptance remain unverified.
 
 ## E. Engineering release gate
 
