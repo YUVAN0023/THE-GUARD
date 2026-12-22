@@ -35,6 +35,13 @@ async function run() {
     assert.equal(await page.locator('#hub-severity-legend li').count(), 4);
     assert.equal(await page.locator('#hub-recent .hub-recent-item').count(), 4);
     assert.equal(await page.locator('#hub-timeline-table tr').count(), 14);
+    await page.locator('#hub-key').fill('');
+    assert.equal(await page.locator('#hub-total').innerText(), '—',
+      'Clearing the demo key must clear the previously visible chart');
+    await page.locator('#hub-key').fill(KEY);
+    await page.locator('#hub-sync').click();
+    await page.waitForFunction(() => document.getElementById('hub-total').textContent === '4',
+                               null,{timeout:15000});
     await page.screenshot({path:path.join(screenshotDir,'security-command-desktop-synthetic.png'),fullPage:true});
 
     await page.locator('#hub-range').selectOption('7');
