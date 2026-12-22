@@ -114,3 +114,73 @@ jobs:
         run: python -m pip install numpy fastapi 'pydantic>=2' httpx pytest
       - name: Run Windows-local SOC security and SQLite backup tests
         run: python -m pytest -q tests/test_phase5b_local_security.py tests/test_phase5b_backup.py tests/test_soc.py tests/test_phase5a_soc.py
+
+  browser-command-hub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      GUARD_DEMO_API_KEY: browser-smoke-research-key-local-2026
+      GUARD_DB_PATH: /tmp/the-guard-browser-smoke-alerts.sqlite3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install minimal local API and Chromium
+        run: |
+          python -m pip install fastapi 'pydantic>=2' uvicorn
+          npm install --no-save playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Seed four synthetic model-positive SOC cases
+        run: |
+          python - <<'PY'
+          from backend.database.alerts import save_alerts,update_alert
+          data=[]
+          for label,severity,risk in (
+              ("DDOS","CRITICAL",96.0),
+              ("PortScan","HIGH",85.0),
+              ("DDOS","HIGH",75.0),
+              ("Web Attack","MEDIUM",60.0),
+          ):
+              data.append({
+                  "alert":True,"predicted_class":label,"reported_label":label,
+                  "severity":severity,"risk_score":0.8,"risk_index":risk,
+                  "xgboost_attack_score":0.9,"autoencoder_percentile":0.3,
+                  "isolation_percentile":0.4,"configuration_sha256":"d"*64,
+              })
+          ids=save_alerts(data)
+          assert len(ids)==4
+          update_alert(ids[0],status="INVESTIGATING",note="Synthetic browser test only")
+          update_alert(ids[1],status="FALSE_POSITIVE",note="Synthetic false positive")
+          PY
+      - name: Start research API and verify Chromium dashboard behavior
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m uvicorn backend.main:app --host 127.0.0.1 --port 18011 > api-browser.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" >/dev/null 2>&1 || true' EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS --max-time 2 http://127.0.0.1:18011/health >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat api-browser.log
+            exit 1
+          fi
+          node scripts/browser_smoke.cjs
+      - name: Upload synthetic browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-command-synthetic-screenshots
+          path: browser-smoke-artifacts/*.png
+          if-no-files-found: ignore
+          retention-days: 7
