@@ -15,6 +15,8 @@ navigation to six workspaces and accessibility-oriented reduced-motion design.
    Network Analysis, then choose **Load data**.
 4. Choose 7, 14 or 30 UTC days in the timeline selector. Click a recently
    saved alert to open its case in the SOC investigation workspace.
+5. Click a severity legend item, investigation-status bar or detection-class
+   bar to open the SOC with that dimension prefiltered.
 
 All figures are produced from the same persisted SQLite database used by
 the SOC and guarded behind the existing local demo key. Keys remain in
