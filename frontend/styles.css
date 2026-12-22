@@ -321,3 +321,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .capture-parity-status span{font:750 12px/1.5 "Courier New",monospace;color:#c1cdbb}
 .capture-parity-status p{margin:2px 0;font-size:11px}
 @media(max-width:950px){.capture-parity-content{grid-template-columns:1fr}.capture-parity-status{min-height:110px}}
+
+/* Phase 5A — compact analyst tools, deliberately preserving black/lime identity.
+   Advanced controls stay folded until needed; all exports are explicit. */
+.soc-advanced{grid-column:1/-1;border-top:1px solid #4b5c42;margin-top:5px;padding:13px 0 0}
+.soc-advanced summary{cursor:pointer;font:800 12px/1.5 "Courier New",monospace;color:#d3e2cf;list-style:revert}
+.soc-advanced summary span{float:right;font:700 10px/1.5 "Courier New",monospace;color:#90a188}
+.soc-advanced[open] summary{color:var(--lime)}
+.soc-advanced-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 17px;margin:19px 0 15px}
+.soc-advanced-grid label{min-width:0}
+.soc-advanced-grid input,.soc-advanced-grid select{width:100%;min-height:43px}
+.soc-advanced-grid input:focus,.soc-advanced-grid select:focus{outline:2px solid var(--lime);outline-offset:2px}
+.soc-reset{font-size:11px;min-height:39px}
+.soc-export-toolbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:-9px 0 21px;color:#8b9d85;font:700 10px/1.6 "Courier New",monospace}
+.soc-export-toolbar .ghost-button{flex:none;font-size:11px;min-height:39px;padding:10px 14px}
+.soc-integrity{border-left:3px solid var(--lime);padding:10px 13px!important;background:#20291d;color:#d5ebca!important;font:700 10px/1.6 "Courier New",monospace}
+.soc-evidence{border-top:1px solid #53634d;margin-top:30px;padding-top:18px}
+.soc-evidence-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.soc-evidence-heading strong{font:900 14px/1.4 "Courier New",monospace;color:#ecf4e7;text-transform:uppercase}
+.soc-evidence-heading span{font:750 9px/1.4 "Courier New",monospace;color:#a4bb98}
+.soc-evidence>p{font-size:11px;line-height:1.7;color:#a4b5a0;margin:11px 0 16px}
+.soc-evidence>.ghost-button{display:block;width:100%;margin:9px 0;font-size:11px;min-height:42px}
+.soc-export-notes{display:flex!important;align-items:center;gap:10px;cursor:pointer;color:#d0d8cc;font-size:11px!important;margin:12px 0}
+.soc-export-notes input{width:17px!important;height:17px!important;min-height:17px!important;margin:0!important;accent-color:var(--lime);flex:none}
+.soc-evidence-message{min-height:22px;color:#cae0bf;font:700 10px/1.65 "Courier New",monospace;overflow-wrap:anywhere;margin-top:13px}
+.soc-advanced summary:focus-visible,.soc-export-toolbar button:focus-visible,.soc-evidence button:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+@media(max-width:600px){.soc-advanced-grid{grid-template-columns:1fr}.soc-export-toolbar{align-items:stretch;flex-direction:column}.soc-export-toolbar .ghost-button{width:100%}}
