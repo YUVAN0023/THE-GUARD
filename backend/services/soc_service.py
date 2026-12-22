@@ -66,6 +66,16 @@ def _call_store(func, *args, **kwargs):
         raise HTTPException(status_code=503, detail="Local alert database unavailable") from exc
 
 
+@router.get("/analytics")
+def soc_analytics(
+    x_guard_demo_key: Annotated[str | None, Header()] = None,
+    days: Annotated[int, Query(ge=7, le=90)] = 14,
+):
+    """Local alert-history charts, never live network-traffic analytics."""
+    require_demo_key(x_guard_demo_key)
+    return _call_store(store.alert_analytics, days=days)
+
+
 @router.get("/stats")
 def soc_stats(x_guard_demo_key: Annotated[str | None, Header()] = None):
     require_demo_key(x_guard_demo_key)
