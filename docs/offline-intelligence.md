@@ -35,6 +35,11 @@ Keep source material **outside Git** and use only authorized excerpts or
 your own notes, without secrets, credentials, private customer data,
 or copyrighted full text you lack permission to reproduce.
 
+The corpus loader and preparation CLI **explicitly reject any directory
+inside THE GUARD's Git repository**, including `frontend/`, to prevent
+private local source text from becoming publicly served static content or
+accidentally committed. The selected path must exist outside the checkout.
+
 Example Windows PowerShell session (modify paths to your own files):
 
 ~~~powershell
