@@ -1,6 +1,6 @@
 # THE GUARD — Research Project Acceptance Checklist
 
-**Living engineering acceptance gate · last reviewed December 22, 2026.**
+**Living engineering acceptance gate · last reviewed December 23, 2026.**
 
 This document defines what “finish THE GUARD” means for a defensible
 **offline-first cybersecurity research demonstration**. It does **not** define
@@ -62,7 +62,7 @@ implemented; NOT IN SCOPE = would require production operational controls.
 - [ ] **LOCAL CHECK NEEDED:** Upgrade an actual existing user database
   without loss; verify exported files and backup restoration from a
   *disposable copy*, never over the only existing live database.
-- [ ] **IN PROGRESS:** Authentication now compares UTF-8 bytes to avoid non-ASCII credential exceptions; regression tests added, CI verification pending. Complete robust local threat model; review authentication,
+- [ ] **IN PROGRESS:** Authentication now compares UTF-8 bytes to avoid non-ASCII credential exceptions; regression tests passed in CI #288. API validation redaction and no-store responses passed CI #290. A 256 KiB non-PCAP API body limit and regression tests are implemented; new CI verification pending. The authenticated raw PCAP streaming limit remains unchanged. Complete robust local threat model; review authentication,
   key handling, backup permissions, risky inputs, error paths, clock/ledger
   limits and browser security with regression tests.
 - [x] **VERIFIED IN CI WITH SYNTHETIC DATA:** Security Command
