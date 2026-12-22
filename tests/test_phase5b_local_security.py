@@ -66,6 +66,40 @@ def test_matching_origin_and_headless_local_clients_supported():
     }, json=REQUEST).status_code == 200
 
 
+@pytest.mark.parametrize("host", ["localhost:", "[::1]:", "127.0.0.1:"])
+def test_empty_explicit_host_port_rejected(host):
+    r = TestClient(app).get("/health", headers={"Host": host})
+    assert r.status_code == 400
+
+
+def test_origin_scheme_must_match_http_scheme_even_with_same_host_and_port():
+    client = TestClient(app, base_url="http://127.0.0.1:8000")
+    allowed = client.post(
+        "/api/v1/fraud/assess",
+        headers={"Origin": "http://127.0.0.1:8000"}, json=REQUEST,
+    )
+    mismatch = client.post(
+        "/api/v1/fraud/assess",
+        headers={"Origin": "https://127.0.0.1:8000"}, json=REQUEST,
+    )
+    assert allowed.status_code == 200
+    assert mismatch.status_code == 403
+
+
+def test_origin_scheme_allows_exact_https_on_https_test_transport():
+    client = TestClient(app, base_url="https://testserver")
+    response = client.post(
+        "/api/v1/fraud/assess",
+        headers={"Origin": "https://testserver"}, json=REQUEST,
+    )
+    assert response.status_code == 200
+    wrong_scheme = client.post(
+        "/api/v1/fraud/assess",
+        headers={"Origin": "http://testserver"}, json=REQUEST,
+    )
+    assert wrong_scheme.status_code == 403
+
+
 def test_local_api_rate_limit_and_retry_after(monkeypatch, tmp_path):
     clock = [1000.0]
     limiter = local_guard.LocalRateLimiter(
