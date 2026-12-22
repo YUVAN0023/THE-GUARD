@@ -73,8 +73,20 @@ authentication, time-window constraints, privacy-safe response fields
 and the expected frontend chart wiring. GitHub Actions also
 runs JavaScript syntax, API/Docker smoke and frozen model tests.
 
-**An actual interactive browser screenshot, responsive device walkthrough,
-and a real private SQLite upgrade remain to be validated on the user's
-local environment.** Passing HTML/source assertions alone is not a visual
-or production usability certification. Existing models, thresholds,
-the independent test partition and raw PCAP inference gates are untouched.
+**Real Chromium CI browser test now runs on desktop 1440 × 900 and mobile
+390 × 844 using four disposable synthetic saved alerts.** It verifies actual
+chart display, empty authentication state, key-clearing behavior,
+case deep linking to the SOC, the intelligence mode switch and that
+the mobile document does not horizontally overflow. GitHub Actions
+uploads labeled **synthetic desktop/mobile screenshots** as a short-lived
+artifact. See the `browser-command-hub` job in the
+[CI workflow](../.github/workflows/python-tests.yml).
+The first successful browser-smoke evidence was
+[Actions run #265](https://github.com/YUVAN0023/THE-GUARD/actions/runs/51062392125).
+
+**The user's actual Windows screen, private model bundle, production
+responsiveness and real historical SQLite migration remain unverified.**
+Passing an automated browser smoke test is not a visual-design approval,
+a complete accessibility audit or a production security certification.
+Existing models, thresholds, the independent test partition and raw-PCAP
+inference gates remain untouched.
