@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 from fraud_detection.rules import Transaction, assess_transaction
 from backend.local_guard import enforce_local_request
 from backend.security import require_demo_key
+from backend.body_guard import bounded_api_body
 
 app = FastAPI(
     title="THE GUARD API",
@@ -21,7 +22,7 @@ app = FastAPI(
 @app.middleware("http")
 async def research_response_headers(request, call_next):
     denied = enforce_local_request(request)
-    response = denied if denied is not None else await call_next(request)
+    response = denied if denied is not None else await bounded_api_body(request, call_next)
     # Guard browser-side handling of research evidence and prevent caching.
     if request.url.path.startswith("/api/v1/"):
         response.headers["Cache-Control"] = "no-store"
