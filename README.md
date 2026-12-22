@@ -29,6 +29,7 @@ The repository now contains a **local-only demonstration** of:
 - **Network analysis UI** with one-click navigation, JSON upload, authenticated 70-feature schema and genuine model outputs (no live packet capture). Disabled until configured; the other research tools remain available.
 - **Phase 3B SOC:** SQLite-backed local alert history for model-positive detections, severity and status filters, timestamped analyst decisions, and human-reviewed draft incident reports. [Usage and limits](docs/phase3b-soc.md).
 - **Phase 5A SOC investigations:** Advanced time/risk/severity search, redacted JSON and bounded CSV evidence downloads, append-only per-alert local hash-chain audit, integrity verification and legacy SQLite event migration. This is not a signed, independently trusted chain of custody. [Research workflow and safeguards](docs/phase5a-soc-investigations.md).
+- **Phase 5B local hardening:** Local Host/Origin checks, bounded research API request throttling, security response headers and a privacy-conscious, WAL-consistent, integrity-checked SQLite backup command. These safeguards do not provide production identity, RBAC, independent evidence authenticity or public deployment readiness. [Runbook](docs/phase5b-local-security.md).
 - **Phase 4 offline ingestion:** Header-only classic PCAP inspection with bounded local progress and no raw-PCAP model inference. Full external 70-feature JSON can reuse the frozen detector and SOC; semantic feature compatibility remains unproven. [Design and limitations](docs/phase4-ingestion.md).
 - **Phase 4B extractor compatibility research:** Pinned 70-feature inventory, strict CICFlowMeter CSV column importer, hashed flow-identity alignment, real capture/CSV/JAR SHA-256 provenance reports, and gated numerical comparison. Raw-PCAP-to-model scoring remains **blocked** without trusted reference captures and external parity evidence. [Protocol and research](docs/phase4b-cicflowmeter-compatibility.md).
 - **Phase 4C pinned Java extractor:** Reproducible Windows CICFlowMeter V4 runner, historical 85-column vs V4 84-column layout diagnosis and a strictly optional 69-shared-field comparison. The historical second forward-header field is not invented and raw-PCAP model scoring stays blocked. [Windows setup and audit](docs/phase4c-pinned-extractor.md).
@@ -72,6 +73,26 @@ Each saved alert has a searchable investigation history, analyst status and
 timestamped notes; selected alerts can produce **unsubmitted** incident-report
 drafts. No real-time packet ingestion or user authentication system exists.
 See [the Phase 3B guide](docs/phase3b-soc.md).
+
+### Phase 5B — Local API safeguards and private SOC backups
+
+THE GUARD now rejects non-local or ambiguous HTTP hostnames and unrelated
+browser Origins, adds best-effort per-process SOC/network/ingestion throttling,
+and sets security response headers. Use localhost only; none of these are
+production authentication or network isolation.
+
+To create a safe SQLite snapshot without copying a live WAL database:
+
+~~~powershell
+.\.venv\Scripts\python.exe -m scripts.backup_soc_sqlite --destination "$env:USERPROFILE\Documents\THE_GUARD_BACKUPS\soc_snapshot.sqlite3"
+~~~
+
+The destination parent must already exist, be outside Git, and the file must
+not already exist. Choose the same GUARD_DB_PATH as the running application.
+The tool verifies the local audit and DB integrity before publishing.
+Keep SOC backups private—they may contain analyst notes.
+
+[Phase 5B local security and backup runbook](docs/phase5b-local-security.md).
 
 ### Phase 5A — SOC evidence and local audit trail
 
