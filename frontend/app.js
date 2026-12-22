@@ -13,6 +13,7 @@ let socPendingId = null;
 let socCurrentId = null;
 let socOffset = 0;
 const SOC_PAGE_SIZE = 25;
+let hubRequestToken = 0;
 
 function showView() {
   const requested = decodeURIComponent(location.hash.replace(/^#/, ''));
@@ -32,8 +33,13 @@ function showView() {
   };
   document.title = labels[current] + ' · THE GUARD';
   if (current === 'soc') {
-    if (!byId('soc-key').value && byId('network-key').value) byId('soc-key').value = byId('network-key').value;
+    if (!byId('soc-key').value) {
+      byId('soc-key').value = byId('hub-key').value || byId('network-key').value;
+    }
     if (byId('soc-key').value) refreshSoc().catch(() => {});
+  }
+  if (current === 'overview' && byId('hub-key').value) {
+    refreshHub().catch(() => {});
   }
   if (requested === 'tool-index') {
     document.getElementById('tool-index')?.scrollIntoView({behavior: 'instant', block: 'start'});
@@ -83,6 +89,244 @@ async function checkHealth() {
     dot.style.background = '#ff7e63';
   }
 }
+
+// DATA PROVENANCE: all hub charts derive from authenticated saved SQLite alerts.
+// No random numbers, fabricated packet traffic, IP addresses or simulated feed.
+const HUB_SEVERITIES = [
+  {name: 'CRITICAL', color: '#f37e69'},
+  {name: 'HIGH', color: '#e6b46a'},
+  {name: 'MEDIUM', color: '#97b979'},
+  {name: 'LOW', color: '#d2ff00'}
+];
+const HUB_STATUSES = [
+  {name: 'NEW', label: 'New'},
+  {name: 'INVESTIGATING', label: 'Investigating'},
+  {name: 'RESOLVED', label: 'Resolved'},
+  {name: 'FALSE_POSITIVE', label: 'False positive'}
+];
+const hubElement = (tag, text, className) => element(tag, text, className);
+const svgElement = (tag, attributes = {}) => {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+  return node;
+};
+function hubClear(message) {
+  for (const id of ['hub-total', 'hub-open', 'hub-high', 'hub-period', 'hub-severity-total']) {
+    byId(id).textContent = '—';
+  }
+  const svg = byId('hub-timeline-chart');
+  svg.replaceChildren();
+  svg.setAttribute('aria-label', 'No alert history loaded.');
+  byId('hub-timeline-empty').hidden = false;
+  byId('hub-timeline-empty').textContent = message || 'No alert data loaded.';
+  byId('hub-severity-chart').style.background = '#384334';
+  byId('hub-severity-chart').setAttribute('aria-label', 'Severity distribution unavailable.');
+  byId('hub-severity-legend').replaceChildren(element('li', 'Load local data to inspect severities.'));
+  byId('hub-status-bars').replaceChildren(element('li', 'No investigation data loaded.', 'hub-placeholder'));
+  byId('hub-class-bars').replaceChildren(element('li', 'No class data loaded.', 'hub-placeholder'));
+  byId('hub-recent').replaceChildren(element('p', 'No alert queue loaded.', 'hub-placeholder'));
+  byId('hub-timeline-sum').textContent = 'AWAITING DATA';
+  const tbody = byId('hub-timeline-table');
+  const row = document.createElement('tr');
+  const cell = document.createElement('td');
+  cell.colSpan = 2;
+  cell.textContent = 'No data loaded';
+  row.append(cell);
+  tbody.replaceChildren(row);
+}
+
+function renderHubTimeline(days) {
+  const svg = byId('hub-timeline-chart');
+  const values = days.map((d) => d.count);
+  const max = Math.max(1, ...values);
+  const xStart = 56, xEnd = 900, yTop = 24, yBottom = 214;
+  const x = (index) => xStart + (xEnd - xStart) * index / Math.max(1, days.length - 1);
+  const y = (value) => yBottom - (yBottom - yTop) * value / max;
+  const children = [];
+  for (let step = 0; step <= 4; step++) {
+    const number = max * (4 - step) / 4;
+    const ordinate = y(number);
+    children.push(svgElement('line', {x1:xStart, y1:ordinate, x2:xEnd,
+      y2:ordinate, class:'hub-grid-line'}));
+    const label = svgElement('text', {x:3, y:ordinate + 4});
+    label.textContent = String(Math.round(number * 10) / 10);
+    children.push(label);
+  }
+  const points = days.map((d,i) => [x(i), y(d.count)]);
+  const area = points.map(([a,b],i) => (i === 0 ? 'M' : 'L') + a.toFixed(2) + ',' + b.toFixed(2)).join(' ') +
+    ' L' + xEnd + ',' + yBottom + ' L' + xStart + ',' + yBottom + ' Z';
+  children.push(svgElement('path', {d:area, class:'hub-trend-area'}));
+  const path = points.map(([a,b],i) => (i === 0 ? 'M' : 'L') + a.toFixed(2) + ',' + b.toFixed(2)).join(' ');
+  children.push(svgElement('path', {d:path, class:'hub-trend-line'}));
+  points.forEach(([a,b],i) => {
+    if (days[i].count > 0) children.push(svgElement('circle', {
+      cx:a, cy:b, r:4, class:'hub-trend-dot'
+    }));
+  });
+  const every = Math.max(1, Math.ceil(days.length / 6));
+  days.forEach((d,i) => {
+    if (i % every !== 0 && i !== days.length - 1) return;
+    const label = svgElement('text', {
+      x:x(i), y:251, 'text-anchor':i === 0 ? 'start' : i === days.length - 1 ? 'end' : 'middle'
+    });
+    label.textContent = d.date.slice(5);
+    children.push(label);
+  });
+  svg.replaceChildren(...children);
+  const sum = values.reduce((a,b)=>a+b,0);
+  svg.setAttribute('aria-label', 'Daily saved positive detections: ' + days.length +
+    ' days, ' + sum + ' alerts. See accessible data table for each date.');
+  byId('hub-timeline-empty').hidden = sum > 0;
+  byId('hub-timeline-empty').textContent = 'No saved positive detections in this UTC time window.';
+  byId('hub-timeline-sum').textContent = sum.toLocaleString() + ' SAVED IN WINDOW';
+  const tbody = byId('hub-timeline-table');
+  const fragment = document.createDocumentFragment();
+  for (const day of days) {
+    const tr = document.createElement('tr');
+    const dateCell = element('td', day.date);
+    const countCell = element('td', String(day.count));
+    tr.append(dateCell, countCell);
+    fragment.append(tr);
+  }
+  tbody.replaceChildren(fragment);
+}
+function renderHubSeverity(data) {
+  const total = data.total_saved;
+  byId('hub-severity-total').textContent = total.toLocaleString();
+  const chart = byId('hub-severity-chart');
+  const legend = document.createDocumentFragment();
+  let cumulative = 0;
+  const slices = [];
+  const summary = [];
+  for (const item of HUB_SEVERITIES) {
+    const count = data.by_severity[item.name] || 0;
+    const width = total ? count / total * 100 : 0;
+    if (width > 0) slices.push(item.color + ' ' + cumulative + '% ' + (cumulative + width) + '%');
+    cumulative += width;
+    summary.push(item.name.toLowerCase() + ': ' + count);
+    const row = document.createElement('li');
+    const dot = element('span', '', 'hub-legend-dot');
+    dot.style.backgroundColor = item.color;
+    row.append(dot, element('span', item.name), element('strong', count.toLocaleString()));
+    legend.append(row);
+  }
+  chart.style.background = slices.length ? 'conic-gradient(' + slices.join(',') + ')' : '#384334';
+  chart.setAttribute('aria-label', 'Locally saved alerts by severity: ' + summary.join(', '));
+  byId('hub-severity-legend').replaceChildren(legend);
+}
+function renderHubBars(id, rows, denominator) {
+  const list = byId(id), fragment = document.createDocumentFragment();
+  if (!rows.length) {
+    fragment.append(element('li', 'No saved alerts to categorize.', 'hub-placeholder'));
+  }
+  for (const row of rows) {
+    const li = document.createElement('li');
+    const header = element('div', '', 'hub-bar-info');
+    header.append(element('span', row.label), element('strong', row.count.toLocaleString()));
+    const track = element('div', '', 'hub-bar-track');
+    const fill = element('div', '', 'hub-bar-fill');
+    fill.style.width = (denominator > 0 ? Math.max(0, Math.min(100, row.count / denominator * 100)) : 0) + '%';
+    track.append(fill);
+    li.append(header, track);
+    fragment.append(li);
+  }
+  list.replaceChildren(fragment);
+}
+function renderHubRecent(data) {
+  const fragment = document.createDocumentFragment();
+  if (!data.recent_alerts.length) {
+    fragment.append(element('p', 'No locally saved model-positive alerts yet.', 'hub-placeholder'));
+  }
+  for (const record of data.recent_alerts) {
+    const link = document.createElement('a');
+    link.href = '#soc';
+    link.className = 'hub-recent-item';
+    const main = document.createElement('span');
+    main.append(element('strong', record.reported_label),
+      element('small', record.severity + ' · ' + shortTime(record.created_at) +
+        ' · Risk ' + record.risk_index.toFixed(1)));
+    link.append(main, element('span', record.status.replaceAll('_',' '), 'hub-case-status'));
+    link.addEventListener('click', () => {
+      socPendingId = record.id;
+      if (!byId('soc-key').value) byId('soc-key').value = byId('hub-key').value;
+    });
+    fragment.append(link);
+  }
+  byId('hub-recent').replaceChildren(fragment);
+}
+function renderHub(data) {
+  byId('hub-total').textContent = data.total_saved.toLocaleString();
+  byId('hub-open').textContent = data.open_cases.toLocaleString();
+  byId('hub-high').textContent = data.high_critical.toLocaleString();
+  byId('hub-period').textContent = data.total_in_period.toLocaleString();
+  byId('hub-period-caption').textContent = 'Past ' + data.period_days + ' UTC days';
+  renderHubTimeline(data.timeline);
+  renderHubSeverity(data);
+  renderHubBars('hub-status-bars',
+    HUB_STATUSES.map(item=>({label:item.label, count:data.by_status[item.name] || 0})),
+    data.total_saved);
+  renderHubBars('hub-class-bars',
+    data.top_classes.map(item=>({label:item.label, count:item.count})),
+    Math.max(0,...data.top_classes.map(item=>item.count)));
+  renderHubRecent(data);
+}
+async function refreshHub() {
+  const token = ++hubRequestToken;
+  const button = byId('hub-sync');
+  const status = byId('hub-status');
+  const secret = byId('hub-key').value.trim() || byId('network-key').value.trim() ||
+    byId('soc-key').value.trim();
+  if (secret.length < 16) {
+    hubClear('Enter the local demo key to view saved detections.');
+    status.textContent = 'Enter your local research key (at least 16 characters).';
+    return;
+  }
+  button.disabled = true;
+  status.textContent = 'Reading locally saved alerts…';
+  try {
+    const days = Number(byId('hub-range').value);
+    const response = await fetch('/api/v1/soc/analytics?days=' + days, {
+      headers: {'X-Guard-Demo-Key': secret}, cache:'no-store'
+    });
+    let body;
+    try { body = await response.json(); }
+    catch { throw new Error('Local SOC returned an invalid response.'); }
+    if (!response.ok) throw new Error(
+      typeof body.detail === 'string' ? body.detail : 'Local SOC request failed (' + response.status + ').'
+    );
+    if (token !== hubRequestToken) return;
+    // Hard-fail on structural anomalies instead of drawing untrusted numbers.
+    if (body.live_monitoring !== false || body.source !== 'persisted_local_model_positive_alerts_only' ||
+        !Array.isArray(body.timeline) || body.timeline.length !== days ||
+        !Array.isArray(body.recent_alerts) || !Array.isArray(body.top_classes)) {
+      throw new Error('Unrecognized analytics format; charts are not displayed.');
+    }
+    if (!byId('soc-key').value) byId('soc-key').value = secret;
+    renderHub(body);
+    status.textContent = 'Loaded real saved SOC history · ' + body.period_end_utc +
+      ' UTC · manual refresh only · no live sensor.';
+  } catch (error) {
+    if (token !== hubRequestToken) return;
+    hubClear('Local analytics unavailable; no chart data shown.');
+    status.textContent = 'Cannot load local SOC: ' + error.message;
+  } finally {
+    if (token === hubRequestToken) button.disabled = false;
+  }
+}
+byId('hub-sync').addEventListener('click', () => refreshHub().catch(() => {}));
+byId('hub-key').addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') { event.preventDefault(); refreshHub().catch(() => {}); }
+});
+byId('hub-use-network-key').addEventListener('click', () => {
+  byId('hub-key').value = byId('network-key').value || byId('soc-key').value;
+  if (byId('hub-key').value) refreshHub().catch(() => {});
+  else byId('hub-status').textContent = 'No Network Analysis or SOC key entered in this tab.';
+});
+byId('hub-range').addEventListener('change', () => {
+  if (byId('hub-key').value || byId('network-key').value || byId('soc-key').value) {
+    refreshHub().catch(() => {});
+  }
+});
 
 // All network-model credentials live only in the password input until this tab closes.
 // No sessionStorage, localStorage, analytics, or access-key query parameters.
