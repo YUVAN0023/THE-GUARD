@@ -176,6 +176,24 @@ jobs:
             exit 1
           fi
           node scripts/browser_smoke.cjs
+          kill "$server_pid" >/dev/null 2>&1 || true
+          wait "$server_pid" || true
+          export GUARD_LOCAL_AUTO_AUTH=1
+          python -m uvicorn backend.main:app --host 127.0.0.1 --port 18011 --no-proxy-headers > api-browser-auto.log 2>&1 &
+          server_pid=$!
+          auto_ready=0
+          for attempt in $(seq 1 30); do
+            if curl -fsS --max-time 2 http://127.0.0.1:18011/health >/dev/null 2>&1; then
+              auto_ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$auto_ready" -ne 1 ]; then
+            cat api-browser-auto.log
+            exit 1
+          fi
+          node scripts/browser_local_auth.cjs
       - name: Upload synthetic browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
