@@ -55,14 +55,15 @@ async function run() {
     );
     assert.equal(await page.locator('#soc-key').isVisible(), false);
     assert.equal(await page.locator('#soc-total').innerText(), '4');
-    const denied = await page.request.get(URL + 'api/v1/soc/stats', {
+    const denied = await page.request.post(URL + 'api/v1/soc/alerts/export/csv', {
       headers:{
         'Origin':'https://attacker.invalid','Sec-Fetch-Site':'cross-site',
         'Sec-Fetch-Mode':'cors','Sec-Fetch-Dest':'empty',
         'X-Guard-Local-CSRF':privateRequests.find(r=>r.csrf).csrf
-      }
+      },
+      data:{limit:1}
     });
-    assert.equal(denied.status(), 403, 'Cross-origin session replay must fail');
+    assert.equal(denied.status(), 403, 'Cross-origin state-changing replay must fail');
 
     await page.setViewportSize({width:390,height:844});
     await page.goto(URL + '#overview', {waitUntil:'domcontentloaded'});
