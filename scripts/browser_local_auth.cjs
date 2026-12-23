@@ -49,7 +49,8 @@ async function run() {
     await page.waitForFunction(() => document.getElementById('hub-total').textContent === '4',
                                null,{timeout:15000});
     await page.goto(URL + '#soc', {waitUntil:'domcontentloaded'});
-    await page.locator('#local-auth-badge').waitFor({state:'visible',timeout:15000});
+    await page.waitForFunction(() => document.body.classList.contains('local-auto-auth'), null,
+                               {timeout:15000});
     await page.waitForFunction(
       () => document.getElementById('soc-total').textContent === '4',
       null,{timeout:15000}
