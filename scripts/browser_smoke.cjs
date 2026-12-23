@@ -19,7 +19,7 @@ async function run() {
   try {
     const page = await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
     page.on('pageerror', (error) => pageErrors.push(String(error.message || error)));
-    await page.goto(URL + '#overview', {waitUntil:'networkidle', timeout:30000});
+    await page.goto(URL + '#overview', {waitUntil:'domcontentloaded', timeout:30000});
     assert.match(await page.locator('#overview-heading').innerText(), /SECURITY\s*COMMAND/i);
     assert.equal(await page.locator('#hub-total').innerText(), '—',
       'Disconnected dashboard must not show fabricated detection counts');
@@ -61,7 +61,7 @@ async function run() {
     await page.waitForURL(/#soc$/);
     assert.equal(await page.locator('#soc-severity-filter').inputValue(), 'CRITICAL',
       'Severity chart must open a filtered investigation queue');
-    await page.goto(URL + '#overview', {waitUntil:'networkidle'});
+    await page.goto(URL + '#overview', {waitUntil:'domcontentloaded'});
     await page.locator('#hub-key').fill(KEY);
     await page.locator('#hub-sync').click();
     await page.waitForFunction(() => document.getElementById('hub-total').textContent === '4',
@@ -71,13 +71,13 @@ async function run() {
     await page.waitForFunction(() => document.getElementById('soc-investigation-form').hidden === false,
                                null,{timeout:15000});
 
-    await page.goto(URL+'#intelligence', {waitUntil:'networkidle'});
+    await page.goto(URL+'#intelligence', {waitUntil:'domcontentloaded'});
     assert.equal(await page.locator('#intel-local-auth').isVisible(), false);
     await page.locator('#intel-mode').selectOption('local');
     assert.equal(await page.locator('#intel-local-auth').isVisible(), true);
 
     await page.setViewportSize({width:390,height:844});
-    await page.goto(URL+'#overview', {waitUntil:'networkidle'});
+    await page.goto(URL+'#overview', {waitUntil:'domcontentloaded'});
     await page.locator('#hub-key').fill(KEY);
     await page.locator('#hub-sync').click();
     await page.waitForFunction(() => document.getElementById('hub-total').textContent === '4',
