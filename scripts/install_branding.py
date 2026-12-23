@@ -66,7 +66,9 @@ def _css(filename: str) -> str:
 
 def install_branding(source: str | Path, *, project_root: str | Path | None = None,
                      replace: bool = False) -> dict:
-    src = Path(source).expanduser().resolve()
+    # Validate the provided path before resolving; a resolved symlink would
+    # otherwise bypass the explicit symlink guard in validate_asset().
+    src = Path(source).expanduser()
     suffix, data = validate_asset(src)
     root = (Path(project_root) if project_root is not None else
             Path(__file__).resolve().parents[1]).resolve()
