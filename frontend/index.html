@@ -44,7 +44,11 @@
               <div class="hub-short-links"><a class="hub-link-primary" href="#soc">Open investigations <span aria-hidden="true">↗</span></a><a href="#network">Network analysis <span aria-hidden="true">↗</span></a></div>
             </div>
             <div class="hub-access">
-              <div class="hub-access-heading"><span>SESSION / LOCAL</span><span class="hub-access-flag">PRIVATE INSTANCE</span></div>
+              <div class="hub-access-heading"><span>SECURE ACCESS / LOCAL</span><span class="hub-access-flag">PRIVATE INSTANCE</span></div>
+              <div id="local-auth-badge" class="local-auth-badge" role="status" hidden>
+                <span class="local-auth-badge-dot" aria-hidden="true"></span>
+                <div><strong>Local browser session active</strong><small>Server-held key · HttpOnly cookie · 8-hour maximum</small></div>
+              </div>
               <label for="hub-key">SOC research key</label>
               <div class="hub-key-row">
                 <input id="hub-key" type="password" minlength="16" autocomplete="off" spellcheck="false" placeholder="Local GUARD_DEMO_API_KEY">
