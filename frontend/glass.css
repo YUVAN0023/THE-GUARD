@@ -435,3 +435,184 @@ select:focus-visible,summary:focus-visible{outline:2px solid #ff6370;outline-off
 @media(prefers-reduced-motion:reduce){
   *{scroll-behavior:auto!important;transition-duration:0s!important;animation:none!important}
 }
+
+
+/* Professional SOC refinement — low-noise information architecture, same noir
+   red glass palette. No decorative gradients or continuous animations. */
+:root{
+  --glass:rgba(23,23,29,.82);
+  --glass-raised:rgba(32,31,38,.9);
+  --glass-border:rgba(225,219,232,.105);
+  --shadow:0 8px 22px rgba(0,0,0,.14);
+}
+.site-header{
+  height:69px;
+  background:rgba(12,12,17,.96);
+  gap:clamp(13px,1.6vw,28px);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+}
+.brand-icon{height:34px;width:34px;border-radius:9px;font-size:20px}
+.brand-name{font-size:16px;letter-spacing:-.028em}
+.global-nav{gap:clamp(7px,1.15vw,21px)}
+.nav-link{height:69px;font-size:12px;font-weight:600}
+.docs-link{font-size:11px}
+.hub-shell{max-width:1640px}
+.hub-banner{
+  border-bottom:1px solid var(--glass-border);
+  font-size:10px;padding:16px 0;letter-spacing:0;
+}
+.hub-mark{font-size:19px}
+.hub-top{
+  padding:38px 0 34px;
+  grid-template-columns:minmax(0,1fr) minmax(310px,.54fr);
+  gap:clamp(25px,3vw,52px);
+  align-items:center;
+}
+.hub-intro h1{
+  font-size:clamp(42px,4vw,66px);
+  letter-spacing:-.058em;
+  line-height:1.14;
+  margin:12px 0;
+  font-weight:750;
+  max-width:none;
+}
+.hub-intro h1>span{display:inline;color:#f4f1f5}
+.hub-intro>p:not(.hub-overline){
+  color:#a4a1ad;font-size:13px;max-width:615px;
+  line-height:1.65;margin:13px 0 0;
+}
+.hub-overline,.hub-panel-kicker{letter-spacing:.045em}
+.hub-short-links{margin-top:19px;gap:10px}
+.hub-short-links a{min-height:39px;border-radius:7px;padding:10px 14px;font-size:11px}
+.hub-access{
+  border-top:1px solid rgba(255,115,124,.35);
+  padding:22px 24px;
+  border-radius:12px;
+  box-shadow:none;
+}
+.hub-access-heading{margin-bottom:16px;font-size:9px}
+.hub-access>label{font-size:11px}
+.hub-key-row input,.hub-key-row button{min-height:42px}
+.hub-key-row button{white-space:nowrap}
+.hub-access-status{font-size:11px;line-height:1.55;margin-top:11px}
+.hub-section-heading{margin-bottom:13px;padding-bottom:11px}
+.hub-section-heading h2{font-size:14px;font-weight:750}
+.hub-kpis{gap:11px;margin-bottom:12px}
+.hub-kpi{
+  min-height:152px;
+  padding:17px clamp(14px,1.4vw,21px);
+  border-radius:11px;
+  box-shadow:none;
+  backdrop-filter:blur(5px);
+  -webkit-backdrop-filter:blur(5px);
+}
+.hub-kpi-index{font-size:9px;color:#a4a0ac}
+.hub-kpi>strong{
+  font-size:clamp(38px,3.6vw,57px);
+  margin:12px 0;
+  font-weight:740;
+}
+.hub-kpi b{font-size:10px;font-weight:650}
+.hub-kpi small{font-size:10px}
+.hub-visual-grid,.hub-detail-grid,.hub-lower-grid{gap:12px;margin-bottom:12px}
+.hub-panel,.hub-readiness,.hub-tools{
+  border-radius:12px;
+  box-shadow:none;
+  backdrop-filter:blur(5px);
+  -webkit-backdrop-filter:blur(5px);
+  padding:clamp(20px,2vw,27px);
+}
+.hub-panel-head h2{font-size:clamp(18px,1.7vw,23px);font-weight:730;letter-spacing:-.035em}
+.hub-chart-subtitle{margin:9px 0 14px}
+.hub-svg-wrap{height:clamp(225px,18vw,275px)}
+.hub-chart-footer{padding:13px 0}
+.hub-severity-panel .hub-donut-area{margin:24px 0 20px}
+.hub-detail-grid .hub-panel{min-height:258px}
+.hub-status-chart-layout{margin-top:15px}
+.hub-recent-item{padding:11px 0}
+.hub-tools,.hub-readiness{padding:24px}
+.hub-tool-links{margin-top:8px}
+.hub-tool-links>a{padding:12px 0}
+.hub-readiness-rows{margin-top:11px}
+.hub-readiness-rows>div{padding:10px 0}
+.workspace-header{min-height:238px;padding-top:33px;padding-bottom:8px}
+.workspace-heading{padding-bottom:25px}
+.workspace-heading h1{font-size:clamp(44px,5vw,66px);letter-spacing:-.05em;margin:15px 0 10px}
+.workspace-side-art{min-height:140px;padding:17px;border-radius:11px}
+.workspace-side-art>span{font-size:clamp(47px,5vw,75px)}
+.workspace-body{padding-top:25px;gap:12px}
+.form-pane,.result-pane,.soc-history,.soc-investigation{
+  border-radius:12px;box-shadow:none;
+  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+}
+.pane-top{font-size:10px;letter-spacing:.03em}
+.soc-main,.capture-main{padding-top:28px}
+.soc-stats{gap:10px}
+.soc-stat{border-radius:10px;padding:16px}
+.soc-body{gap:12px}
+.action-primary{border-radius:8px}
+.ghost-button{border-radius:7px}
+.capture-warning{background:rgba(137,40,59,.06)}
+
+/* Automatic local browser session (opt-in). Hide copy/paste controls only
+   when the server has positively bootstrapped the session. */
+.local-auth-badge{
+  display:flex;align-items:center;gap:12px;
+  min-height:59px;
+  border:1px solid rgba(244,86,108,.23);
+  border-radius:9px;
+  padding:12px 14px;
+  background:rgba(174,39,58,.08);
+  margin:0 0 13px;
+}
+.local-auth-badge[hidden]{display:none!important}
+.local-auth-badge-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:#f04454;flex:none;
+  box-shadow:0 0 0 4px rgba(240,68,84,.11);
+}
+.local-auth-badge div{min-width:0;display:flex;flex-direction:column;gap:4px}
+.local-auth-badge strong{font-weight:700;font-size:12px;color:#f2e9ed}
+.local-auth-badge small{font-size:10px;line-height:1.45;color:#b4a8b2}
+.local-auto-auth .manual-key-label,
+.local-auto-auth #hub-key,
+.local-auto-auth #hub-use-network-key,
+.local-auto-auth #soc-use-network-key,
+.local-auto-auth #capture-use-network-key{display:none!important}
+.local-auto-auth .hub-key-row{display:block}
+.local-auto-auth .hub-key-row button{width:100%;min-height:42px}
+.local-auto-auth .soc-connection{padding-top:12px}
+.local-auto-auth .soc-key-buttons{justify-content:flex-end}
+.local-auto-auth .hub-access-status{color:#beaab5}
+@media(max-width:1190px){
+  .hub-top{grid-template-columns:minmax(0,1.07fr) minmax(305px,.85fr)}
+  .hub-intro h1{font-size:clamp(42px,5vw,62px)}
+}
+@media(max-width:930px){
+  .hub-top{grid-template-columns:1fr;gap:20px}
+  .hub-intro h1{font-size:clamp(42px,6vw,62px)}
+  .hub-access{max-width:650px}
+}
+@media(max-width:760px){
+  .site-header{height:auto;min-height:70px}
+  .site-header .global-nav{height:48px}
+  .nav-link,.site-header .nav-link{height:48px}
+  .hub-top{padding:30px 0 29px}
+  .hub-intro h1{font-size:clamp(39px,7vw,56px)}
+  .hub-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hub-panel,.hub-readiness,.hub-tools,.hub-kpi,
+  .hub-access,.form-pane,.result-pane,.soc-history,.soc-investigation{
+    backdrop-filter:none;-webkit-backdrop-filter:none;
+    background:rgba(27,26,34,.97);
+  }
+}
+@media(max-width:550px){
+  .hub-intro h1{font-size:clamp(37px,10vw,50px)}
+  .hub-top{padding:27px 0 25px}
+  .hub-kpi{min-height:146px;padding:14px}
+  .hub-kpi>strong{font-size:40px;margin:12px 0}
+  .hub-panel,.hub-readiness,.hub-tools{padding:17px}
+  .hub-status-chart-layout{grid-template-columns:105px minmax(0,1fr)}
+  .hub-key-row button{min-height:42px}
+}
