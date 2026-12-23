@@ -15,6 +15,50 @@ let socOffset = 0;
 const SOC_PAGE_SIZE = 25;
 let hubRequestToken = 0;
 
+// Loopback session token is held in this JavaScript page's memory only.
+// The server's demo key remains entirely server-side, with an HttpOnly cookie
+// plus a CSRF header for every protected request. No localStorage is used.
+let localSessionCsrf = null;
+
+function researchAuthHeaders(manualKey = '') {
+  if (localSessionCsrf) return {'X-Guard-Local-CSRF': localSessionCsrf};
+  const key = String(manualKey || '').trim();
+  if (key.length < 16) throw new Error('Enter the local demo key (minimum 16 characters).');
+  return {'X-Guard-Demo-Key': key};
+}
+
+function applyLocalSessionUI(available) {
+  document.body.classList.toggle('local-auto-auth', Boolean(available));
+  for (const field of ['network-key']) byId(field).required = !available;
+  const badge = byId('local-auth-badge');
+  badge.hidden = !available;
+  byId('hub-sync').textContent = available ? 'Refresh data ↗' : 'Load data ↗';
+  if (available) {
+    byId('hub-status').textContent = 'Local browser session active. Research data remains on this device.';
+    byId('soc-message').textContent = 'Local session active. You can review saved alerts.';
+    byId('network-schema-status').textContent = 'Local session active. Check the frozen model when needed.';
+  }
+}
+
+async function initializeLocalSession() {
+  try {
+    const response = await fetch('/api/v1/auth/local-bootstrap', {
+      credentials:'same-origin', cache:'no-store'
+    });
+    if (!response.ok) return;
+    const body = await response.json();
+    if (body.mode !== 'local_browser_session' ||
+        !/^[0-9a-f]{64}$/.test(body.csrf_token || '')) return;
+    localSessionCsrf = body.csrf_token;
+    applyLocalSessionUI(true);
+    if (location.hash === '#soc') refreshSoc().catch(() => {});
+    else if (!location.hash || location.hash === '#overview') refreshHub().catch(() => {});
+  } catch {
+    // Manual-key mode remains fully operational and visible.
+  }
+}
+
+
 function showView() {
   const requested = decodeURIComponent(location.hash.replace(/^#/, ''));
   const current = VIEWS.includes(requested) ? requested : 'overview';
@@ -36,9 +80,9 @@ function showView() {
     if (!byId('soc-key').value) {
       byId('soc-key').value = byId('hub-key').value || byId('network-key').value;
     }
-    if (byId('soc-key').value) refreshSoc().catch(() => {});
+    if (byId('soc-key').value || localSessionCsrf) refreshSoc().catch(() => {});
   }
-  if (current === 'overview' && byId('hub-key').value) {
+  if (current === 'overview' && (byId('hub-key').value || localSessionCsrf)) {
     refreshHub().catch(() => {});
   }
   if (requested === 'tool-index') {
@@ -323,7 +367,7 @@ async function refreshHub() {
   const button = byId('hub-sync');
   const status = byId('hub-status');
   const secret = byId('hub-key').value.trim();
-  if (secret.length < 16) {
+  if (!localSessionCsrf && secret.length < 16) {
     hubClear('Enter the local demo key to view saved detections.');
     status.textContent = 'Enter your local research key (at least 16 characters).';
     return;
@@ -333,7 +377,7 @@ async function refreshHub() {
   try {
     const days = Number(byId('hub-range').value);
     const response = await fetch('/api/v1/soc/analytics?days=' + days, {
-      headers: {'X-Guard-Demo-Key': secret}, cache:'no-store'
+      headers: researchAuthHeaders(secret), credentials:'same-origin', cache:'no-store'
     });
     let body;
     try { body = await response.json(); }
@@ -378,7 +422,7 @@ byId('hub-use-network-key').addEventListener('click', () => {
   else byId('hub-status').textContent = 'No Network Analysis or SOC key entered in this tab.';
 });
 byId('hub-range').addEventListener('change', () => {
-  if (byId('hub-key').value || byId('network-key').value || byId('soc-key').value) {
+  if (localSessionCsrf || byId('hub-key').value || byId('network-key').value || byId('soc-key').value) {
     refreshHub().catch(() => {});
   }
 });
@@ -389,8 +433,7 @@ let currentNetworkSchema = null;
 
 async function networkRequest(url, method = 'GET', payload = null) {
   const secret = byId('network-key').value.trim();
-  if (secret.length < 16) throw new Error('Enter your local demo key (minimum 16 characters).');
-  const options = {method, headers: {'X-Guard-Demo-Key': secret}};
+  const options = {method, credentials:'same-origin', headers: researchAuthHeaders(secret)};
   if (payload !== null) {
     options.headers['Content-Type'] = 'application/json';
     options.body = JSON.stringify(payload);
@@ -526,16 +569,16 @@ byId('network-form').addEventListener('submit', async (event) => {
 let captureActive = false;
 function captureKey() {
   const key = byId('capture-key').value.trim() || byId('network-key').value.trim();
-  if (key.length < 16) throw new Error('Enter the local demo key (at least 16 characters).');
+  if (!localSessionCsrf && key.length < 16) throw new Error('Enter the local demo key (at least 16 characters).');
   return key;
 }
 async function captureRequest(path, method = 'GET', payload = null, isPcap = false) {
-  const headers = {'X-Guard-Demo-Key': captureKey()};
+  const headers = researchAuthHeaders(captureKey());
   if (payload !== null) headers['Content-Type'] = isPcap ? 'application/vnd.tcpdump.pcap' : 'application/json';
   let response;
   try {
     response = await fetch(path, {
-      method, headers,
+      method, headers, credentials:'same-origin',
       ...(payload === null ? {} : {body: isPcap ? payload : JSON.stringify(payload)})
     });
   } catch {
@@ -723,11 +766,11 @@ byId('capture-compatibility-check').addEventListener('click', async () => {
 // Phase 3B: intentionally manual-refresh local SQLite SOC, not fabricated live telemetry.
 function socKey() {
   const secret = byId('soc-key').value.trim() || byId('network-key').value.trim();
-  if (secret.length < 16) throw new Error('Enter the local development key before opening alert history.');
+  if (!localSessionCsrf && secret.length < 16) throw new Error('Enter the local development key before opening alert history.');
   return secret;
 }
 async function socRequest(path, method = 'GET', payload = null) {
-  const options = {method, headers: {'X-Guard-Demo-Key': socKey()}};
+  const options = {method, credentials:'same-origin', headers: researchAuthHeaders(socKey())};
   if (payload !== null) {
     options.headers['Content-Type'] = 'application/json';
     options.body = JSON.stringify(payload);
@@ -1074,11 +1117,11 @@ byId('intelligence-form').addEventListener('submit', async (event) => {
     } else {
       const secret = byId('intel-local-key').value.trim() || byId('hub-key').value.trim() ||
         byId('network-key').value.trim() || byId('soc-key').value.trim();
-      if (secret.length < 16) throw new Error('Enter your local demo key before searching your offline corpus.');
+      const headers = researchAuthHeaders(secret);
+      headers['Content-Type'] = 'application/json';
       const request = await fetch('/api/v1/intelligence/passages', {
-        method: 'POST', cache:'no-store', headers: {
-          'Content-Type':'application/json', 'X-Guard-Demo-Key':secret
-        }, body:JSON.stringify({query: byId('intel-query').value, top_k:4})
+        method: 'POST', cache:'no-store', credentials:'same-origin',
+        headers, body:JSON.stringify({query: byId('intel-query').value, top_k:4})
       });
       try { response = await request.json(); }
       catch { throw new Error('Offline corpus returned invalid JSON.'); }
@@ -1157,3 +1200,4 @@ byId('today-label').textContent = new Intl.DateTimeFormat(undefined, {
 window.addEventListener('hashchange', showView);
 showView();
 checkHealth();
+initializeLocalSession().catch(() => {});
