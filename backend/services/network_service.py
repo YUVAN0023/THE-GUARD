@@ -6,7 +6,6 @@ necessary but not sufficient for production authentication or authorization.
 import os
 import math
 import sqlite3
-import secrets
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
@@ -17,6 +16,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from ml.network_inference import load_ensemble
 from backend.database.alerts import save_alerts
+from backend.security import require_demo_key
 
 router = APIRouter(prefix="/api/v1/network", tags=["network-research"])
 
@@ -48,8 +48,7 @@ def _authorize(x_guard_demo_key: str | None) -> str:
     project_root = os.getenv("GUARD_MODEL_ROOT", "")
     if len(configured_key) < 16 or not project_root:
         raise HTTPException(status_code=503, detail="Network research service is not configured")
-    if x_guard_demo_key is None or not secrets.compare_digest(x_guard_demo_key, configured_key):
-        raise HTTPException(status_code=401, detail="Invalid demo key")
+    require_demo_key(x_guard_demo_key)
     if not Path(project_root).is_dir():
         raise HTTPException(status_code=503, detail="Configured model root is unavailable")
     return project_root
