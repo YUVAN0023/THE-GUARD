@@ -35,7 +35,8 @@ async function run() {
     );
     assert.equal(await page.locator('#hub-total').innerText(), '4');
     assert.equal(await page.locator('#hub-case-total').innerText(), '4');
-    const cookies = await page.context().cookies(URL);
+    // Cookie is intentionally scoped to /api/v1, not the dashboard root.
+    const cookies = await page.context().cookies(URL + 'api/v1/soc/stats');
     const token = cookies.find(c => c.name === 'guard_local_session');
     assert.ok(token, 'Server should issue session cookie');
     assert.equal(token.httpOnly, true, 'Session cookie must be HttpOnly');
