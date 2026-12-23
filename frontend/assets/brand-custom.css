@@ -1,0 +1,5 @@
+/* THE GUARD brand image slot — awaiting the user's original supplied PNG/WebP.
+ * The existing wordmark remains intact and accessible until installed.
+ * scripts/install_branding.py writes this file to enable a local brand asset.
+ */
+.brand-art,.hub-brand-art{display:none;}
