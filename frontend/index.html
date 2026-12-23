@@ -9,40 +9,52 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/glass.css">
   <link rel="stylesheet" href="/assets/brand-custom.css">
+  <link rel="stylesheet" href="/ops.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <div class="site">
-    <header class="site-header">
-      <a href="#overview" class="wordmark" aria-label="THE GUARD — go to overview"><span class="brand-art" aria-hidden="true"></span><span class="brand-icon" aria-hidden="true">G<span>/</span></span><span class="brand-name">THE GUARD<span class="brand-asterisk">.</span></span></a>
+    <header class="site-header ops-sidebar">
+      <div class="ops-sidebar-top">
+        <a href="#overview" class="wordmark" aria-label="THE GUARD — go to overview">
+          <span class="brand-art" aria-hidden="true"></span>
+          <span class="brand-icon" aria-hidden="true">G<span>/</span></span>
+          <span class="brand-lockup"><strong class="brand-name">THE GUARD<span class="brand-asterisk">.</span></strong><small>SECURITY OPERATIONS</small></span>
+        </a>
+        <span class="ops-environment"><span class="ops-env-dot" aria-hidden="true"></span> LOCAL RESEARCH INSTANCE</span>
+      </div>
       <nav class="global-nav" aria-label="Main navigation">
-        <a href="#overview" class="nav-link active" data-view="overview">Dashboard</a>
-        <a href="#network" class="nav-link" data-view="network">Network analysis</a>
-        <a href="#ingestion" class="nav-link" data-view="ingestion">Capture lab</a>
-        <a href="#soc" class="nav-link" data-view="soc">SOC</a>
-        <a href="#fraud" class="nav-link" data-view="fraud">Transactions</a>
-        <a href="#intelligence" class="nav-link" data-view="intelligence">Intelligence</a>
-        <a href="#incident" class="nav-link" data-view="incident">Reports</a>
+        <span class="ops-nav-label">WORKSPACE</span>
+        <a href="#overview" class="nav-link active" data-view="overview"><span class="ops-nav-icon" aria-hidden="true">01</span><span>Overview</span></a>
+        <a href="#soc" class="nav-link" data-view="soc"><span class="ops-nav-icon" aria-hidden="true">02</span><span>Investigations</span></a>
+        <a href="#network" class="nav-link" data-view="network"><span class="ops-nav-icon" aria-hidden="true">03</span><span>Network analysis</span></a>
+        <a href="#ingestion" class="nav-link" data-view="ingestion"><span class="ops-nav-icon" aria-hidden="true">04</span><span>Capture lab</span></a>
+        <span class="ops-nav-label ops-nav-label-second">RESEARCH TOOLS</span>
+        <a href="#fraud" class="nav-link" data-view="fraud"><span class="ops-nav-icon" aria-hidden="true">05</span><span>Transactions</span></a>
+        <a href="#intelligence" class="nav-link" data-view="intelligence"><span class="ops-nav-icon" aria-hidden="true">06</span><span>Threat intelligence</span></a>
+        <a href="#incident" class="nav-link" data-view="incident"><span class="ops-nav-icon" aria-hidden="true">07</span><span>Incident reports</span></a>
       </nav>
-      <div class="header-end"><span id="api-status" class="live-status" role="status">Connecting</span><a class="docs-link" href="/docs">API docs <span aria-hidden="true">↗</span></a></div>
+      <div class="header-end ops-sidebar-bottom">
+        <div class="ops-runtime"><span class="ops-runtime-caption">SYSTEM STATUS</span><span id="api-status" class="live-status" role="status">Connecting</span></div>
+        <a class="docs-link" href="/docs">API reference <span aria-hidden="true">↗</span></a>
+        <p class="ops-sidebar-disclaimer">Offline-first security research.<br>No live monitoring or production claims.</p>
+      </div>
     </header>
 
     <main id="main">
       <section class="view hub-overview" id="overview" data-panel="overview" aria-labelledby="overview-heading">
         <div class="hub-shell">
-          <div class="hub-banner">
-            <div class="hub-banner-left"><span class="hub-brand-art" aria-hidden="true"></span><span class="hub-mark" aria-hidden="true">G<span>/</span></span>
-              <span class="hub-system">THE GUARD <b>/</b> LOCAL SECURITY WORKSPACE</span>
-            </div>
-            <div class="hub-banner-right"><span class="hub-status-square" aria-hidden="true"></span> RESEARCH / LOCAL MODE <span class="hub-banner-divider">/</span><span id="today-label">LOCAL INSTANCE</span></div>
+          <div class="hub-banner ops-pagebar">
+            <div class="hub-banner-left"><span class="ops-pagebar-breadcrumb">WORKSPACE</span><span class="ops-pagebar-separator">/</span><span class="hub-system">Security overview</span></div>
+            <div class="hub-banner-right"><span class="hub-status-square" aria-hidden="true"></span> RESEARCH ONLY <span class="hub-banner-divider">/</span><span id="today-label">LOCAL INSTANCE</span></div>
           </div>
           <div class="hub-top">
-            <div class="hub-intro">
-              <p class="hub-overline"><span>OPERATIONS</span> / SYSTEM OVERVIEW</p>
-              <h1 id="overview-heading">Security<span> Command<span class="hub-title-period">.</span></span></h1>
-              <p>Investigate flagged traffic, prioritize cases, and preserve evidence in one secure, local research workspace. Statistics reflect saved SOC records only.</p>
-              <div class="hub-short-links"><a class="hub-link-primary" href="#soc">Open investigations <span aria-hidden="true">↗</span></a><a href="#network">Network analysis <span aria-hidden="true">↗</span></a></div>
+            <div class="hub-intro ops-intro">
+              <div class="ops-intro-kicker"><span class="ops-intro-bar" aria-hidden="true"></span> OPERATIONS / SUMMARY</div>
+              <h1 id="overview-heading">Security overview<span class="hub-title-period">.</span></h1>
+              <p>Review locally saved detections, prioritize investigations, and export evidence from one analyst workspace.</p>
+              <div class="hub-short-links"><a class="hub-link-primary" href="#soc">Review alert queue <span aria-hidden="true">↗</span></a><a href="#network">Analyze network flow <span aria-hidden="true">↗</span></a></div>
             </div>
             <div class="hub-access">
               <div class="hub-access-heading"><span>SECURE ACCESS / LOCAL</span><span class="hub-access-flag">PRIVATE INSTANCE</span></div>
