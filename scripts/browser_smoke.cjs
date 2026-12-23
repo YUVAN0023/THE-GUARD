@@ -20,7 +20,22 @@ async function run() {
     const page = await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
     page.on('pageerror', (error) => pageErrors.push(String(error.message || error)));
     await page.goto(URL + '#overview', {waitUntil:'domcontentloaded', timeout:30000});
-    assert.match(await page.locator('#overview-heading').innerText(), /SECURITY\s*COMMAND/i);
+    assert.match(await page.locator('#overview-heading').innerText(), /SECURITY\s*OVERVIEW/i);
+    const desktopStructure = await page.evaluate(() => {
+      const rail = document.querySelector('.ops-sidebar').getBoundingClientRect();
+      const content = document.querySelector('main').getBoundingClientRect();
+      const nav = [...document.querySelectorAll('.site-header .global-nav .nav-link')].map(
+        e=>e.getBoundingClientRect());
+      return {railWidth:rail.width,railRight:rail.right,contentLeft:content.left,
+        navCount:nav.length,navVertical:nav[1].top>nav[0].top};
+    });
+    assert.ok(desktopStructure.railWidth >= 205 && desktopStructure.railWidth <= 260,
+      'Expected an actual desktop side rail, not a recolored horizontal navbar');
+    assert.ok(desktopStructure.contentLeft >= desktopStructure.railRight - 2,
+      'Dashboard must be offset to the right of the navigation rail');
+    assert.equal(desktopStructure.navCount,7);
+    assert.equal(desktopStructure.navVertical,true,
+      'Desktop navigation must stack vertically');
     assert.equal(await page.locator('#hub-total').innerText(), '—',
       'Disconnected dashboard must not show fabricated detection counts');
     await page.locator('#hub-key').fill(KEY);
@@ -85,8 +100,19 @@ async function run() {
     const widths = await page.evaluate(() => ({
       viewport:document.documentElement.clientWidth,
       content:document.documentElement.scrollWidth,
-      shell:document.querySelector('.hub-shell').getBoundingClientRect().width
+      shell:document.querySelector('.hub-shell').getBoundingClientRect().width,
+      mainLeft:document.querySelector('main').getBoundingClientRect().left,
+      headerWidth:document.querySelector('.ops-sidebar').getBoundingClientRect().width,
+      navHorizontal:(() => {
+        const elements = document.querySelectorAll('.global-nav .nav-link');
+        return elements[1].getBoundingClientRect().left >
+          elements[0].getBoundingClientRect().left;
+      })()
     }));
+    assert.ok(Math.abs(widths.mainLeft)<=2, 'Mobile dashboard must use full screen');
+    assert.ok(widths.headerWidth<=widths.viewport+2,
+      'Mobile header must fit viewport');
+    assert.equal(widths.navHorizontal,true, 'Mobile navigation must be horizontal');
     assert.ok(widths.content <= widths.viewport + 4,
       'Mobile document unexpectedly overflows: ' + JSON.stringify(widths));
     assert.equal(await page.locator('#hub-timeline-chart .hub-trend-line').count(),1);
