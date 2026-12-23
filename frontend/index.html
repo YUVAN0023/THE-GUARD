@@ -38,9 +38,9 @@
           </div>
           <div class="hub-top">
             <div class="hub-intro">
-              <p class="hub-overline"><span>GUARD</span> / THREAT INTELLIGENCE CONSOLE</p>
-              <h1 id="overview-heading">SECURITY<span>COMMAND<span class="hub-title-period">.</span></span></h1>
-              <p>Investigate detections. Track cases. Review evidence. A focused cybersecurity workspace powered by your local SOC records—not a simulated live feed.</p>
+              <p class="hub-overline"><span>OPERATIONS</span> / SYSTEM OVERVIEW</p>
+              <h1 id="overview-heading">Security<span> Command<span class="hub-title-period">.</span></span></h1>
+              <p>Investigate flagged traffic, prioritize cases, and preserve evidence in one secure, local research workspace. Statistics reflect saved SOC records only.</p>
               <div class="hub-short-links"><a class="hub-link-primary" href="#soc">Open investigations <span aria-hidden="true">↗</span></a><a href="#network">Network analysis <span aria-hidden="true">↗</span></a></div>
             </div>
             <div class="hub-access">
@@ -49,7 +49,7 @@
                 <span class="local-auth-badge-dot" aria-hidden="true"></span>
                 <div><strong>Local browser session active</strong><small>Server-held key · HttpOnly cookie · 8-hour maximum</small></div>
               </div>
-              <label for="hub-key">SOC research key</label>
+              <label class="manual-key-label" for="hub-key">SOC research key</label>
               <div class="hub-key-row">
                 <input id="hub-key" type="password" minlength="16" autocomplete="off" spellcheck="false" placeholder="Local GUARD_DEMO_API_KEY">
                 <button id="hub-sync" type="button">Load data <span aria-hidden="true">↗</span></button>
@@ -144,7 +144,7 @@
             <div class="pane-top"><span>INPUT / FEATURE-EXTRACTED FLOWS</span><span>LOCAL RESEARCH ONLY</span></div>
             <p class="form-intro">This tool requires a trusted model root on your computer and a local demo key. It does not capture packets or monitor live traffic. Never paste customer data or passwords.</p>
             <form id="network-form" class="guard-form">
-              <label for="network-key">Local demo API key<input id="network-key" name="demo_key" type="password" minlength="16" autocomplete="off" spellcheck="false" placeholder="Key configured in GUARD_DEMO_API_KEY" required></label>
+              <label class="manual-key-label" for="network-key">Local demo API key<input id="network-key" name="demo_key" type="password" minlength="16" autocomplete="off" spellcheck="false" placeholder="Key configured in GUARD_DEMO_API_KEY" required></label>
               <div class="network-quick-actions"><button id="network-schema-button" type="button" class="ghost-button">Check model &amp; schema ↗</button><button id="network-template-button" type="button" class="ghost-button" disabled>Download blank JSON template ↓</button></div>
               <div id="network-schema-status" class="network-inline-status" aria-live="polite">Model schema not loaded. Configure the API first, then check the schema.</div>
               <label for="network-json">Feature-extracted JSON flows <span class="network-field-hint">1–10 records · all 70 named features required</span><textarea id="network-json" rows="8" spellcheck="false" placeholder='{"flows":[{"Destination Port":443,"Flow Duration":1200,...}]}' required></textarea></label>
@@ -170,7 +170,7 @@
           <div class="capture-intro">
             <div><p class="section-eyebrow">01 / LOCAL INSPECTION</p><h2>KNOW WHAT'S IN THE FILE<span>.</span></h2><p>Classic Ethernet PCAP only · 8 MiB limit · no packet payload storage · no live capture.</p></div>
             <div class="capture-key-controls">
-              <label for="capture-key">Local demo key
+              <label class="manual-key-label" for="capture-key">Local demo key
                 <input id="capture-key" type="password" minlength="16" autocomplete="off" spellcheck="false" placeholder="Same key as Network Analysis">
               </label>
               <button type="button" id="capture-use-network-key" class="ghost-button">Use network key ↗</button>
@@ -248,7 +248,7 @@
               <p>Only positive detections from the frozen local model are saved. No raw feature arrays or payment information.</p>
             </div>
             <div class="soc-connection">
-              <label for="soc-key">Local demo key
+              <label class="manual-key-label" for="soc-key">Local demo key
                 <input id="soc-key" type="password" minlength="16" autocomplete="off" spellcheck="false" placeholder="Use the same key as Network Analysis">
               </label>
               <div class="soc-key-buttons">
@@ -388,7 +388,7 @@
                 </select>
               </label>
               <div id="intel-local-auth" hidden>
-                <label for="intel-local-key">Local research key<input id="intel-local-key" type="password" autocomplete="off" spellcheck="false" minlength="16" placeholder="Same local GUARD_DEMO_API_KEY"></label>
+                <label class="manual-key-label" for="intel-local-key">Local research key<input id="intel-local-key" type="password" autocomplete="off" spellcheck="false" minlength="16" placeholder="Same local GUARD_DEMO_API_KEY"></label>
                 <p class="form-intro">Requires GUARD_INTELLIGENCE_CORPUS_ROOT with a hash-verified manifest. Permission and original document authenticity must be checked separately.</p>
               </div>
               <label for="intel-query">What are you investigating?</label>
