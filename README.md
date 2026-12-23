@@ -53,6 +53,19 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 
 Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) for the browser dashboard and [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) for API documentation.
 
+**One-command trusted local browser access (opt-in):** If you want to avoid
+manually pasting the local demo key, stop the existing Uvicorn process and
+start `./.venv/Scripts/python.exe -m scripts.start_guard_local` from the
+project root. This binds strictly to `127.0.0.1:8000` and creates a
+short-lived local browser session using an HttpOnly cookie plus CSRF token.
+This is single-user convenience, not production authentication.
+[Session safeguards and startup](docs/local-auto-auth.md).
+
+**Approved brand artwork:** The header and dashboard support the exact
+operator-provided PNG/WebP without recreating or hotlinking it.
+[Install your original emblem safely](docs/branding.md). The repo preserves
+its built-in wordmark until that source image is supplied.
+
 The command dashboard's charts require your local `GUARD_DEMO_API_KEY` and display only persisted model-positive SOC alerts. Without the configured private model and previously saved alerts, the dashboard accurately displays an empty state—**not** fabricated monitoring metrics.
 
 Run tests with `python -m pytest -q tests/` after installing development dependencies. See [deployment notes](docs/deployment.md) and [development notes](docs/development.md).
