@@ -12,6 +12,7 @@ from fraud_detection.rules import Transaction, assess_transaction
 from backend.local_guard import enforce_local_request
 from backend.security import require_demo_key
 from backend.body_guard import bounded_api_body
+from backend.local_session import authorize_downstream, router as local_session_router
 
 app = FastAPI(
     title="THE GUARD API",
@@ -22,6 +23,11 @@ app = FastAPI(
 @app.middleware("http")
 async def research_response_headers(request, call_next):
     denied = enforce_local_request(request)
+    if denied is None:
+        # Only a strictly same-origin loopback browser session may obtain
+        # a server-internal credential for existing research endpoints.
+        # Manual-key requests are untouched.
+        authorize_downstream(request)
     response = denied if denied is not None else await bounded_api_body(request, call_next)
     # Guard browser-side handling of research evidence and prevent caching.
     if request.url.path.startswith("/api/v1/"):
@@ -166,6 +172,8 @@ def incident_draft(request: IncidentRequest):
         affected_systems=tuple(request.affected_systems),
     ))
 
+
+app.include_router(local_session_router)
 
 from backend.services.network_service import router as network_router
 app.include_router(network_router)
